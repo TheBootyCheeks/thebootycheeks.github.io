@@ -1,365 +1,761 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SWGOH Territory War Counter-Matrix (2026 Meta)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            holo: {
-              bg: '#0b1120',
-              surface: '#111827',
-              card: '#1e293b',
-              border: '#334155',
-              cyan: '#38bdf8',
-              gold: '#fbbf24',
-              crimson: '#f43f5e',
-              emerald: '#10b981',
-              purple: '#a855f7',
-              amber: '#f59e0b'
-            }
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    /* Tactical Holotable Styling & Custom Scrollbars */
+    :root {
+      --bg-canvas: #12151a;
+      --bg-surface: #1a1e26;
+      --bg-elevated: #222732;
+      --bg-hover: #262c38;
+      --border-subtle: #282e3a;
+      --border-strong: #374050;
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #60a5fa;
+      --accent-blue-soft: rgba(96, 165, 250, 0.12);
+      --sem-safe: #86efac;
+      --sem-safe-dot: #4ade80;
+      --sem-eff: #7dd3fc;
+      --sem-eff-dot: #38bdf8;
+      --sem-omi: #d8b4fe;
+      --sem-omi-dot: #c084fc;
+      --sem-warn: #fcd34d;
+      --sem-warn-dot: #fbbf24;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
-      background-color: #0b1120;
-      background-image:
-        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.07) 0%, transparent 35%),
-        radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.06) 0%, transparent 35%),
-        linear-gradient(rgba(15, 23, 42, 0.92), rgba(11, 17, 32, 0.98));
-      color: #f1f5f9;
-      min-height: 100vh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
 
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0b1120;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 20px;
     }
 
-    /* Responsive Tactical Card Grid */
-    .defense-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
-      gap: 1.25rem;
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 28px 0 20px;
     }
 
-    /* Tier Accent Borders */
-    .card-gl {
-      border-color: rgba(251, 191, 36, 0.42);
-      box-shadow: 0 4px 24px -4px rgba(251, 191, 36, 0.09);
-    }
-    .card-gl:hover {
-      border-color: rgba(251, 191, 36, 0.78);
-    }
-
-    .card-omicron {
-      border-color: rgba(168, 85, 247, 0.42);
-      box-shadow: 0 4px 24px -4px rgba(168, 85, 247, 0.09);
-    }
-    .card-omicron:hover {
-      border-color: rgba(168, 85, 247, 0.78);
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
     }
 
-    .card-meta {
-      border-color: rgba(56, 189, 248, 0.35);
-      box-shadow: 0 4px 24px -4px rgba(56, 189, 248, 0.07);
-    }
-    .card-meta:hover {
-      border-color: rgba(56, 189, 248, 0.7);
-    }
-
-    .card-core {
-      border-color: rgba(71, 85, 105, 0.65);
-    }
-    .card-core:hover {
-      border-color: rgba(148, 163, 184, 0.75);
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      margin-bottom: 4px;
     }
 
-    /* Counter Row States */
-    .counter-row {
-      transition: all 0.18s ease;
-    }
-    .counter-row.is-used {
-      opacity: 0.42;
-      filter: grayscale(0.75);
-      background-color: rgba(15, 23, 42, 0.75) !important;
-      border-color: rgba(51, 65, 85, 0.4) !important;
-    }
-    .counter-row.is-used .squad-title {
-      text-decoration: line-through;
-      color: #94a3b8;
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
     }
 
-    /* Hide scrollbar for horizontal quick-jump pills */
-    .no-scrollbar::-webkit-scrollbar {
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      max-width: 600px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-blue-soft);
+      border-color: rgba(96, 165, 250, 0.35);
+      color: var(--accent-blue);
+    }
+
+    .btn-primary:hover {
+      background-color: rgba(96, 165, 250, 0.2);
+      border-color: rgba(96, 165, 250, 0.55);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    /* Sticky Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: rgba(18, 21, 26, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 0;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 220px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 32px 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .clear-search {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 6px;
       display: none;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+
+    .clear-search:hover {
+      color: var(--text-primary);
     }
 
-    /* Highlight anchor target pulse */
-    @keyframes targetPulse {
-      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
-      70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    .filter-select {
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
     }
-    .highlight-pulse {
-      animation: targetPulse 1.4s ease-out;
-      border-color: #38bdf8 !important;
+
+    .filter-select:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .toggle-pill input {
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    /* Active Used Squads Bar (Collapsible) */
+    .planner-drawer {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 0;
+      display: none;
+    }
+
+    .planner-drawer.open {
+      display: block;
+    }
+
+    .planner-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .planner-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .used-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .used-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .used-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    /* Main Content & Sections */
+    main {
+      padding: 24px 0 64px;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-hard { background-color: var(--sem-safe-dot); }
+    .dot-efficiency { background-color: var(--sem-eff-dot); }
+    .dot-omicron { background-color: var(--sem-omi-dot); }
+    .dot-cleanup { background-color: var(--sem-warn-dot); }
+
+    .section-group {
+      margin-bottom: 32px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-heading h2 {
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .section-count {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Accordion Defense Cards */
+    .defense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .defense-item {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      transition: border-color 0.15s ease;
+    }
+
+    .defense-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .defense-item.is-expanded {
+      border-color: var(--border-strong);
+    }
+
+    .defense-summary {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: inherit;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+    }
+
+    .summary-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .summary-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .def-num {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .def-name {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .cat-tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .summary-preview {
+      margin-top: 5px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preview-label {
+      color: var(--text-muted);
+    }
+
+    .preview-squad {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .preview-squad.used-preview {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .chevron {
+      color: var(--text-muted);
+      font-size: 12px;
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .defense-item.is-expanded .chevron {
+      transform: rotate(180deg);
+      color: var(--text-primary);
+    }
+
+    /* Expanded Body */
+    .defense-body {
+      display: none;
+      padding: 0 18px 18px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .defense-item.is-expanded .defense-body {
+      display: block;
+    }
+
+    .meta-notes {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .meta-line {
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .meta-line strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Counter Rows */
+    .counters-stack {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .counter-row {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      transition: opacity 0.15s ease;
+    }
+
+    .counter-row.is-used {
+      opacity: 0.45;
+    }
+
+    .counter-row.is-used .counter-squad-name {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .counter-row.is-hidden-used {
+      display: none;
+    }
+
+    .counter-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .counter-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .counter-squad-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .tier-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .banner-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .counter-lineup {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--accent-blue);
+    }
+
+    .counter-strategy {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .btn-use {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-use:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-use.active {
+      background-color: var(--accent-blue-soft);
+      border-color: rgba(96, 165, 250, 0.35);
+      color: var(--accent-blue);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      display: none;
+    }
+
+    .empty-state h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    /* Quiet Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .defense-summary {
+        padding: 12px 14px;
+      }
+      .defense-body {
+        padding: 0 14px 14px;
+      }
+      .counter-row {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .btn-use {
+        align-self: flex-start;
+      }
     }
   </style>
 </head>
-<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+<body>
 
-  <!-- Toast Notification Banner (Replaces alert()) -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Quiet Toast Banner -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- Top Tactical Command Header -->
-  <header class="border-b border-slate-800/90 bg-slate-950/80 backdrop-blur-md">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <!-- Title & Meta Subtitle -->
+  <!-- Header -->
+  <header>
+    <div class="container">
+      <div class="header-top">
         <div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-sky-500/15 text-sky-400 border border-sky-500/30">
-              <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
-              TW Holotable v2026.4
-            </span>
-            <span class="text-xs font-mono text-slate-400">5v5 Territory War Tactical Matrix</span>
-          </div>
-          <h1 class="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            SWGOH Territory War Counter-Matrix <span class="text-sky-400">(2026 Meta)</span>
-          </h1>
-          <p class="mt-1 text-sm text-slate-400 max-w-3xl">
-            Complete 38-wall defensive counter reference with turn-order execution notes, kill priorities, and live War Planner roster tracking.
-          </p>
+          <div class="eyebrow">5v5 Territory War Reference • 2026 Meta</div>
+          <h1>SWGOH Territory War Counter-Matrix</h1>
+          <p class="subtitle">Click any defending squad to inspect recommended counters, kill priority, and datacron notes. Mark teams as used to prevent double-booking.</p>
         </div>
 
-        <!-- Live Stats Bar -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
-          <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Total Defenses</div>
-            <div id="stat-total" class="text-xl font-extrabold text-white mt-0.5">38</div>
-          </div>
-          <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl px-3.5 py-2.5">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-amber-400/90">Galactic Legends</div>
-            <div id="stat-gl" class="text-xl font-extrabold text-amber-300 mt-0.5">11</div>
-          </div>
-          <div class="bg-slate-900/90 border border-purple-500/30 rounded-xl px-3.5 py-2.5">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-purple-400/90">TW Omicron Walls</div>
-            <div id="stat-omi" class="text-xl font-extrabold text-purple-300 mt-0.5">8</div>
-          </div>
-          <div class="bg-slate-900/90 border border-emerald-500/30 rounded-xl px-3.5 py-2.5">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400/90">Teams Committed</div>
-            <div class="flex items-baseline gap-1.5 mt-0.5">
-              <span id="stat-used" class="text-xl font-extrabold text-emerald-300">0</span>
-              <span class="text-xs text-slate-500 font-mono">used</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Legend Badges & War Planner Quick Actions -->
-      <div class="mt-4 pt-3.5 border-t border-slate-800/80 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <!-- Counter Type Legend -->
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="text-slate-400 font-semibold mr-1">Counter Legend:</span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35">
-            <span class="w-2 h-2 rounded-full bg-rose-400"></span> Hard / Safe
-          </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Efficiency / Off-Meta
-          </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/35">
-            <span class="w-2 h-2 rounded-full bg-purple-400"></span> TW Omicron
-          </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/35">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Two-Shot / Cleanup
-          </span>
-        </div>
-
-        <!-- War Planner Utility Buttons -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-used-drawer" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-            War Planner (<span id="planner-count-badge">0</span>)
+        <div class="header-actions">
+          <button id="btn-toggle-planner" type="button" class="btn">
+            Used Teams (<span id="used-count-header">0</span>)
           </button>
-          <button id="btn-export-sheet" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 transition cursor-pointer">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+          <button id="btn-copy-sheet" type="button" class="btn btn-primary">
             Copy Cheat Sheet
-          </button>
-          <button id="btn-clear-used" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition cursor-pointer">
-            Reset Used Teams
           </button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Sticky Search, Category Tabs & Quick-Jump Control Bar -->
-  <div class="sticky top-0 z-30 bg-slate-950/92 backdrop-blur-xl border-b border-slate-800 shadow-xl shadow-black/40">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 space-y-2.5">
-      <!-- Row 1: Search Input + View Toggles -->
-      <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
-        <div class="relative flex-1">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-          </svg>
+  <!-- Single-Row Sticky Toolbar -->
+  <div class="toolbar">
+    <div class="container">
+      <div class="toolbar-row">
+        <div class="search-wrap">
           <input
             id="search-input"
             type="text"
-            placeholder="Filter by defense, counter squad, unit (e.g., Hondo, Bane, DS Rey, CRex), or keyword (instakill, daze, mirror, solo)..."
-            class="w-full pl-10 pr-20 py-2.5 rounded-xl bg-slate-900 border border-slate-700/90 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 transition"
+            class="search-input"
+            placeholder="Search defense, counter squad, or unit (e.g., Hondo, Bane, DS Rey, CRex)..."
+            aria-label="Search defenses and counters"
           />
-          <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-mono rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
-            ESC
-          </button>
+          <button id="btn-clear-search" type="button" class="clear-search" title="Clear search">✕</button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Toggle Kill Order & Mod/Cron Notes -->
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/90 text-xs font-semibold text-slate-200 cursor-pointer select-none hover:border-slate-600 transition">
-            <input id="toggle-notes" type="checkbox" checked class="w-4 h-4 rounded accent-sky-400 cursor-pointer" />
-            <span>Show Kill Order &amp; Mod/Cron Notes</span>
-          </label>
+        <select id="category-select" class="filter-select" aria-label="Filter by category">
+          <option value="all">All Categories (38)</option>
+          <option value="gl">Galactic Legends (11)</option>
+          <option value="omicron">TW Omicron Walls (7)</option>
+          <option value="meta">Conquest &amp; Journey Meta (10)</option>
+          <option value="core">Core &amp; Mid-Tier Squads (10)</option>
+        </select>
 
-          <!-- Hide Used Counters Toggle -->
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/90 text-xs font-semibold text-slate-200 cursor-pointer select-none hover:border-slate-600 transition">
-            <input id="toggle-hide-used" type="checkbox" class="w-4 h-4 rounded accent-emerald-400 cursor-pointer" />
-            <span>Dim/Fade Used</span>
-          </label>
+        <button id="btn-expand-all" type="button" class="btn">
+          Expand All
+        </button>
 
-          <!-- Reset All Filters -->
-          <button id="btn-reset-filters" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition cursor-pointer">
-            Reset Filters
-          </button>
-        </div>
-      </div>
+        <label class="toggle-pill" title="Hide counters that you have already marked as used">
+          <input id="toggle-hide-used" type="checkbox" />
+          <span>Hide Used</span>
+        </label>
 
-      <!-- Row 2: Category Filter Tabs -->
-      <div class="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar pb-0.5">
-        <div id="category-tabs" class="flex items-center gap-1.5 shrink-0">
-          <button data-cat="all" class="cat-tab active px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition cursor-pointer">
-            All Defenses (38)
-          </button>
-          <button data-cat="gl" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-amber-300 border border-amber-500/30 hover:bg-amber-500/15 transition cursor-pointer">
-            Galactic Legends (11)
-          </button>
-          <button data-cat="omicron" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-purple-300 border border-purple-500/30 hover:bg-purple-500/15 transition cursor-pointer">
-            TW Omicron Walls
-          </button>
-          <button data-cat="meta" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-sky-300 border border-sky-500/30 hover:bg-sky-500/15 transition cursor-pointer">
-            Conquest / Journey Meta
-          </button>
-          <button data-cat="core" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition cursor-pointer">
-            Core &amp; Mid-Tier Squads
-          </button>
-        </div>
-
-        <div class="text-xs font-mono text-slate-400 shrink-0 hidden sm:block">
-          Showing <span id="visible-count" class="text-white font-bold">38</span> of 38 walls
-        </div>
-      </div>
-
-      <!-- Row 3: Quick-Jump Sticky Pill Bar -->
-      <div class="flex items-center gap-2 pt-1 border-t border-slate-800/70">
-        <span class="text-[11px] font-mono uppercase tracking-wider text-slate-500 shrink-0">Jump:</span>
-        <div id="quick-jump-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <!-- Populated dynamically via JS -->
-        </div>
+        <button id="btn-reset-used" type="button" class="btn">
+          Reset Used
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Collapsible War Planner Drawer (Shows currently marked-used offensive squads) -->
-  <section id="war-planner-panel" class="hidden bg-slate-900/95 border-b border-emerald-500/30">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-        <div>
-          <h2 class="text-sm font-bold text-emerald-300 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            Active Territory War Attack Tracker (Saved in Browser)
-          </h2>
-          <p class="text-xs text-slate-400">Click any badge below to unmark a squad, or use "Mark Used" on any counter card to prevent double-booking offensive teams.</p>
-        </div>
-        <button id="btn-close-planner" type="button" class="self-start sm:self-auto px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
-          Close Drawer
-        </button>
+  <!-- Collapsible Used Teams Drawer -->
+  <section id="planner-drawer" class="planner-drawer">
+    <div class="container">
+      <div class="planner-header">
+        <span class="planner-title">Committed Offensive Squads (Saved Automatically)</span>
+        <button id="btn-close-planner" type="button" class="btn btn-sm">Close</button>
       </div>
-      <div id="used-squads-list" class="flex flex-wrap gap-2">
-        <!-- Populated dynamically -->
-      </div>
+      <div id="used-chips-container" class="used-chips"></div>
     </div>
   </section>
 
-  <!-- Main Defense Counter-Matrix Content -->
-  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-10">
-    <!-- Empty State (shown when search yields 0 results) -->
-    <div id="empty-state" class="hidden py-16 text-center bg-slate-900/60 border border-slate-800 rounded-2xl">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-800 text-slate-400 mb-3">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+  <!-- Main Content -->
+  <main class="container">
+    <div class="status-strip">
+      <div>Showing <strong id="visible-count" style="color: var(--text-primary);">38</strong> of 38 defenses</div>
+      <div class="legend-inline">
+        <span class="legend-item"><span class="dot dot-hard"></span>Hard / Safe</span>
+        <span class="legend-item"><span class="dot dot-efficiency"></span>Efficiency / Off-Meta</span>
+        <span class="legend-item"><span class="dot dot-omicron"></span>TW Omicron</span>
+        <span class="legend-item"><span class="dot dot-cleanup"></span>Cleanup</span>
       </div>
-      <h3 class="text-lg font-bold text-white">No Matching Defensive Walls Found</h3>
-      <p class="text-sm text-slate-400 mt-1 max-w-md mx-auto">Try searching for a different character name, counter squad, or reset your active category filter.</p>
-      <button id="btn-empty-reset" type="button" class="mt-4 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition cursor-pointer">
-        Reset All Filters
-      </button>
     </div>
 
-    <!-- Container for Tier Sections & Cards -->
-    <div id="matrix-container" class="space-y-12"></div>
+    <div id="empty-state" class="empty-state">
+      <h3>No matching squads found</h3>
+      <p>Try clearing your search term or switching back to All Categories.</p>
+      <button id="btn-empty-reset" type="button" class="btn btn-primary">Reset Filters</button>
+    </div>
+
+    <div id="matrix-root"></div>
   </main>
-
-  <!-- Footer -->
-  <footer class="border-t border-slate-800/80 bg-slate-950/80 mt-14 py-6">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-      <div>
-        <span class="font-semibold text-slate-300">SWGOH Territory War Counter-Matrix (2026 Meta)</span> — Built for live Guild TW Attack Coordination.
-      </div>
-      <div class="font-mono">
-        Tip: Always verify Speeds, Datacron Level 6/9 text &amp; TW Omicrons before engaging.
-      </div>
-    </div>
-  </footer>
 
   <script>
     /**
-     * Comprehensive 2026 SWGOH Territory War Defense Database (38 Defending Teams)
-     * Counter types:
-     *  - 'hard'      => Hard / Safe (Crimson)
-     *  - 'efficiency'=> Efficiency / Off-Meta (Emerald)
-     *  - 'omicron'   => TW Omicron Counter (Purple)
-     *  - 'cleanup'   => Two-Shot / Cleanup (Amber)
+     * Complete 38-Wall 2026 SWGOH Territory War Defense Database
      */
     const DEFENSES = [
       // =========================================================================
@@ -369,10 +765,9 @@
         id: "pkho",
         num: 1,
         section: "gl",
-        shortName: "PK Hondo",
+        categoryLabel: "Galactic Legend",
         name: "Pirate King Hondo Ohnaka (The Ohnaka Gang)",
         comp: "Pirate King Hondo Ohnaka, Brutus, Quiggold, Vane, SM-33 / Maz Kanata",
-        alertBadge: "GL Wall • Anti-Jedi/Sith • Profit Escalation",
         killOrder: "Vane → Brutus → Quiggold → SM-33 / Maz → Pirate King Hondo",
         cronNote: "Beware Pirate/Scoundrel Level 9 Crons granting bonus turns on Profit stacks. Avoid Jedi/Sith teams that feed Hondo's Ransom/Captive mechanics.",
         counters: [
@@ -381,7 +776,7 @@
             label: "Hard / Safe",
             squad: "GL Ahsoka Tano (Spectre)",
             comp: "GLAT, Ezra Bridger (Exile), General Syndulla, Huyang, Sabine Wren (Padawan)",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Exile Ezra shuts down bonus TM and out-scales Hondo's Mastery ramp. Control Vane early with Exile and systematically dismantle Brutus."
           },
           {
@@ -389,7 +784,7 @@
             label: "Hard / Safe",
             squad: "GL Leia Organa (Rebels)",
             comp: "GL Leia, Captain Drogan, R2-D2, Old Ben, Baze Malbus / Admiral Raddus",
-            banners: "Reliable 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Target Vane first to strip taunt cycling, then delete Brutus with Drogan's Keen Stratagem burst before Hondo reaches Ultimate."
           },
           {
@@ -397,24 +792,24 @@
             label: "Efficiency / Off-Meta",
             squad: "Queen Amidala (Naboo GR)",
             comp: "Queen Amidala, Master Qui-Gon, Padawan Obi-Wan, Shaak Ti, Barriss Offee",
-            banners: "High Value Non-GL (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Handmaiden Decoy absorbs opening Pirate volleys while POW AoEs strip buffs and burst Brutus down before Captive locks your attackers."
           },
           {
             type: "omicron",
             label: "TW Omicron",
             squad: "oCere Junda + oMalicos UFU",
-            comp: "oCere Junda, oTaron Malicos, Cal Kestis, Fulcrum Ahsoka, Kru / Ninth Sister",
-            banners: "TW Omi Off-Meta (18–20 Banners)",
-            strategy: "Neutral/Unaligned Force Users bypass Hondo's anti-Jedi/Sith penalties. Ramp Malicos rocks to wipe Brutus and Quiggold in one AoE."
+            comp: "oCere Junda, oTaron Malicos, Cal Kestis, Fulcrum Ahsoka, KRU / Ninth Sister",
+            banners: "18–20 Banners",
+            strategy: "Unaligned Force Users bypass Hondo's anti-Jedi/Sith penalties. Ramp Malicos rocks to wipe Brutus and Quiggold in one AoE."
           },
           {
             type: "efficiency",
             label: "Efficiency / Off-Meta",
             squad: "Great Mothers + Peridea Pals",
             comp: "Great Mothers, Morgan Elsbeth, Night Trooper, Death Trooper (Peridea), Spirit",
-            banners: "Non-GL Counter (18–20 Banners)",
-            strategy: "Apply Doomed to Brutus and Blessed to Morgan; Blight stacks prevent Pirate recovery and melt through SM-33/Vane."
+            banners: "18–20 Banners",
+            strategy: "Apply Doomed to Brutus and Blessed to Morgan; Blight stacks prevent Pirate recovery and melt through SM-33 and Vane."
           }
         ]
       },
@@ -422,10 +817,9 @@
         id: "gl-mando",
         num: 2,
         section: "gl",
-        shortName: "GL Mando & Grogu",
+        categoryLabel: "Galactic Legend",
         name: "The Mandalorian & Grogu (Mando & Grogu)",
         comp: "GL The Mandalorian & Grogu, IG-11 / Kuiil / Cara Dune / Greef Karga / BAM (New Republic & Scoundrel Core)",
-        alertBadge: "GL Wall • Force Bond Rescue • Whistling Birds",
         killOrder: "Greef Karga / Support Engine → Secondary Tank → GL Mando & Grogu",
         cronNote: "Watch for high-tenacity/defense Scoundrel datacrons. Do not leave Mando & Grogu below 50% without healing immunity or Grogu's Force Barrier resets momentum.",
         counters: [
@@ -434,7 +828,7 @@
             label: "Hard / Safe",
             squad: "GL Mando & Grogu Mirror",
             comp: "GL Mando & Grogu + fastest New Republic / Scoundrel support core",
-            banners: "Mirror Match (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Speed advantage on your support engine dictates first Whistling Birds volley. Focus enemy support engine first to delay enemy Ultimate charge."
           },
           {
@@ -442,7 +836,7 @@
             label: "Hard / Safe",
             squad: "GL Ahsoka Tano (Spectre)",
             comp: "GLAT, Ezra Bridger (Exile), General Syndulla, Huyang, Sabine Wren (Padawan)",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Spectre cleanse and Exile disruption neutralize Grogu's debuff/heal swings while GLAT scales Mastery past Mando's burst window."
           },
           {
@@ -450,7 +844,7 @@
             label: "Hard / Safe",
             squad: "Supreme Leader Kylo Ren + DS Rey",
             comp: "SLKR, Dark Side Rey (Vision), General Hux, Sith Trooper, KRU",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "DS Rey prevents early revive/rescue cheese while SLKR siphons Mastery off tanks and clears the board during Ultimate."
           },
           {
@@ -458,7 +852,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Bane + Sith (Rule of Two)",
             comp: "Darth Bane + 1 High-Relic Sith (Darth Malak / Sith Assassin / Darth Vader)",
-            banners: "High-Efficiency 2-Man (20–21 Banners)",
+            banners: "20–21 Banners (2-Man)",
             strategy: "Rule of Two stat scaling and Siphon cleave through Scoundrel/New Republic lineups; keep Bane's siphon rolling and save Essence of Dominance for key targets."
           }
         ]
@@ -467,19 +861,18 @@
         id: "glat",
         num: 3,
         section: "gl",
-        shortName: "GL Ahsoka",
+        categoryLabel: "Galactic Legend",
         name: "GL Ahsoka Tano (Spectre)",
         comp: "GL Ahsoka Tano, Ezra Bridger (Exile), General Syndulla, Huyang, Sabine Wren (Padawan)",
-        alertBadge: "GL Wall • Exile Lockout • Mastery Ramp",
         killOrder: "Sabine Wren (Padawan) → Huyang → General Syndulla → Ezra (Exile) → GLAT",
-        cronNote: "Exile prevents Ezra from being assisted or targeted by certain effects early; Spectre datacrons heavily boost Riposte and defense penetration.",
+        cronNote: "Exile prevents Ezra from being assisted or targeted early; Spectre datacrons heavily boost Riposte and defense penetration.",
         counters: [
           {
             type: "hard",
             label: "Hard / Safe",
             squad: "GL Ahsoka Tano Mirror",
             comp: "GLAT, Ezra Bridger (Exile), General Syndulla, Huyang, Sabine Wren (Padawan)",
-            banners: "Mirror Match (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Faster Ezra (Exile) and Huyang win the opening exchange. Focus down enemy Sabine first to remove Armor Shred, then burn Huyang."
           },
           {
@@ -487,15 +880,15 @@
             label: "Hard / Safe",
             squad: "GL Leia Organa (Rebels)",
             comp: "GL Leia, Captain Drogan, R2-D2, Old Ben, Admiral Raddus / Baze",
-            banners: "Reliable 1-Shot (18–20 Banners)",
-            strategy: "Leia's Rebel Ambush and Drogan's massive single-target crits punch through Spectre defense. Eliminate Sabine before she stacks Armor Shred."
+            banners: "18–20 Banners",
+            strategy: "Leia's Rebel Ambush and Drogan's single-target crits punch through Spectre defense. Eliminate Sabine before she stacks Armor Shred."
           },
           {
             type: "efficiency",
             label: "Efficiency / Off-Meta",
             squad: "Great Mothers + Peridea Pals",
             comp: "Great Mothers, Morgan Elsbeth, Night Trooper, Death Trooper (Peridea), Merrin",
-            banners: "Non-GL Counter (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Doom/Blessed loop bypasses traditional TM restrictions. Keep Morgan taunting and stack Blight on Sabine and Huyang to collapse the Spectre core."
           },
           {
@@ -503,7 +896,7 @@
             label: "TW Omicron",
             squad: "oAdmiral Trench + Wat Separatists",
             comp: "oAdmiral Trench, Wat Tambor, Jango Fett, Nute Gunray, Count Dooku / B2",
-            banners: "TW Omi Specialist (18–19 Banners)",
+            banners: "18–19 Banners",
             strategy: "Use Trench's TW Omicron control and Wat's tech to isolate Ezra (Exile) and lock down General Syndulla's cleansing turns."
           }
         ]
@@ -512,10 +905,9 @@
         id: "gl-leia",
         num: 4,
         section: "gl",
-        shortName: "GL Leia",
+        categoryLabel: "Galactic Legend",
         name: "GL Leia Organa (Rebels)",
         comp: "GL Leia Organa, Captain Drogan, R2-D2, Admiral Raddus / Old Ben / Baze Malbus",
-        alertBadge: "GL Wall • Drogan Nukes • Daze/Stun Immunity",
         killOrder: "Captain Drogan → R2-D2 / Admiral Raddus → Tank → GL Leia Organa",
         cronNote: "Drogan datacrons with +Offense/Armor Pen can one-shot tanks. R2-D2 stealths allies—bring AoE dispels or true damage.",
         counters: [
@@ -524,7 +916,7 @@
             label: "Hard / Safe",
             squad: "Jedi Master Luke + JTL / JKCK",
             comp: "JMLS, Jedi Knight Cal Kestis, Jedi Training Leia / JKL, Revan, Hermit Yoda",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Use JMLS inherited ability and JKCK's Whirlwind/Instakill buildup to melt Captain Drogan through R2-D2 stealth, then clean up R2 and Leia."
           },
           {
@@ -532,7 +924,7 @@
             label: "Hard / Safe",
             squad: "Supreme Leader Kylo Ren + DS Rey",
             comp: "SLKR, Dark Side Rey (Vision), Hux, Sith Trooper, KRU",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Stun/poke Drogan early and ramp SLKR's Siphon. DS Rey keeps First Order alive through Leia's Log Trap AoE burst."
           },
           {
@@ -540,7 +932,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Bane + Sith (Rule of Two)",
             comp: "Darth Bane + High-Relic Sith (Darth Malak / Sith Assassin)",
-            banners: "High-Efficiency 2-Man (20–21 Banners)",
+            banners: "20–21 Banners (2-Man)",
             strategy: "Rule of Two overwhelms Rebel sustain. Focus Drogan immediately so he cannot snipe Bane before Bane ramps health and siphon."
           },
           {
@@ -548,7 +940,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Reva Inquisitors (Third Sister)",
             comp: "Third Sister, Grand Inquisitor, Seventh Sister, Fifth Brother, Eighth Brother",
-            banners: "Non-GL Counter (18–19 Banners)",
+            banners: "18–19 Banners",
             strategy: "Purge stacks and GI's Ready to Die burst Drogan quickly. Use Seventh Sister heals to weather Leia's AoE volleys."
           }
         ]
@@ -557,10 +949,9 @@
         id: "jabba",
         num: 5,
         section: "gl",
-        shortName: "Jabba",
+        categoryLabel: "Galactic Legend",
         name: "Jabba the Hutt (Hutt Cartel)",
         comp: "Jabba the Hutt, Krrsantan, Boushh (Leia), Skiff Guard Lando, Embo / Boba Fett",
-        alertBadge: "GL Wall • Thermal Detonators • Rancor Instakill",
         killOrder: "Boushh (Leia) → Skiff Guard Lando → Krrsantan → Embo / Boba → Jabba",
         cronNote: "Beware Hutt Cartel crons that grant bonus turn meter or reduce cooldowns on Thermal Detonators. Kill Boushh before Jabba's Rancor contract triggers.",
         counters: [
@@ -569,15 +960,15 @@
             label: "Efficiency / Off-Meta",
             squad: "Emperor Palpatine + DV (DSU) / oMara",
             comp: "Emperor Palpatine, Darth Vader (DSU) / standard DV, oMara Jade, Thrawn, Royal Guard",
-            banners: "Premier Non-GL Counter (18–20 Banners)",
-            strategy: "Mara Jade opens with AoE shock/stagger; Vader/DV(DSU) chains Culling Blades into Boushh and Skiff Lando before Krrsantan recovers taunt."
+            banners: "18–20 Banners",
+            strategy: "Mara Jade opens with AoE shock/stagger; Vader chains Culling Blades into Boushh and Skiff Lando before Krrsantan recovers taunt."
           },
           {
             type: "hard",
             label: "Hard / Safe",
             squad: "Jedi Master Luke + JKCK",
             comp: "JMLS, Jedi Knight Cal Kestis, Jedi Knight Luke, Jedi Knight Revan, Hermit Yoda",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Mark Boushh with JKR Direct Focus, burn her down, and use JKCK's Instakill on Krrsantan to remove the pretaunt wall cleanly."
           },
           {
@@ -585,7 +976,7 @@
             label: "Hard / Safe",
             squad: "Supreme Leader Kylo Ren (First Order)",
             comp: "SLKR, Dark Side Rey / Hux, Sith Trooper, KRU, FO Stormtrooper",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "AoE swipe strips Krrsantan and cleaves Boushh/Lando. SLKR's Ultimate absorbs Rancor instakill safely if timed right."
           },
           {
@@ -593,7 +984,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Captain Enoch + Peridea Remnants",
             comp: "Captain Enoch, Night Trooper, Death Trooper (Peridea), Scout Trooper, Moff Gideon",
-            banners: "Non-GL Counter (18–19 Banners)",
+            banners: "18–19 Banners",
             strategy: "Blight stacks shut down Hutt Cartel protection/health recovery and prevent Krrsantan's revive from stalling the clock."
           }
         ]
@@ -602,19 +993,18 @@
         id: "jmk",
         num: 6,
         section: "gl",
-        shortName: "JMK + CAT",
+        categoryLabel: "Galactic Legend",
         name: "Jedi Master Kenobi (Galactic Republic)",
         comp: "Jedi Master Kenobi, Commander Ahsoka Tano, General Kenobi, Padmé Amidala, Ahsoka (Snips) / Mace",
-        alertBadge: "GL Wall • Turn 1 CAT Force Leap • Damage Immunity",
         killOrder: "Commander Ahsoka Tano → Padmé Amidala → General Kenobi → Snips → JMK",
-        cronNote: "JMK grants Damage Immunity to GK/CAT; do not bring teams that rely on pre-taunt tanks unless they can survive CAT's Force Leap instakill.",
+        cronNote: "JMK grants Damage Immunity to GK/CAT; do not bring teams that rely on pre-taunt tanks unless they can survive CAT's Turn 1 Force Leap instakill.",
         counters: [
           {
             type: "hard",
             label: "Hard / Safe",
             squad: "Reva Inquisitors (Third Sister)",
             comp: "Third Sister, Grand Inquisitor, Seventh Sister, Fifth Brother, Eighth Brother",
-            banners: "Classic Hard Counter (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Reva's revives absorb CAT's Force Leap effortlessly, while GI and Third Sister stack Purge to delete CAT and Padmé rapidly."
           },
           {
@@ -622,7 +1012,7 @@
             label: "Hard / Safe",
             squad: "Baylan Skoll (Mercenaries)",
             comp: "Baylan Skoll, Shin Hati, Marrok, Qi'ra / Hondo Ohnaka / Dash Rendar",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Baylan's Soldier of Fortune mechanics ignore taunt shenanigans and slice directly into CAT and Padmé."
           },
           {
@@ -630,7 +1020,7 @@
             label: "Hard / Safe",
             squad: "The Stranger (UFU / Sith)",
             comp: "The Stranger + core UFU / Sith attackers",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "High burst and anti-buff pressure strip JMK's protection up and eliminate CAT before JMK reaches Ultimate."
           },
           {
@@ -638,7 +1028,7 @@
             label: "Hard / Safe",
             squad: "GL Leia Organa (Rebels)",
             comp: "GL Leia, Captain Drogan, R2-D2, Old Ben, Baze Malbus",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Drogan bursts CAT through Kenobi's defenses; Old Ben/Baze soak Force Leap without losing your primary damage engine."
           }
         ]
@@ -647,10 +1037,9 @@
         id: "lord-vader",
         num: 7,
         section: "gl",
-        shortName: "Lord Vader",
+        categoryLabel: "Galactic Legend",
         name: "Lord Vader (Empire / DS Clones / UFU)",
         comp: "Lord Vader, Maul, Royal Guard, Darth Vader / Piett / Ninth Sister / Appo & Dark Side Clones",
-        alertBadge: "GL Wall • Undispellable Daze/DOTs • Mastery Drain",
         killOrder: "Appo / Maul → Admiral Piett → Royal Guard / Ninth Sister → Lord Vader",
         cronNote: "Watch closely for Dark Side Clone (Appo) or Empire Level 9 datacrons that turbo-charge LV's Ultimate charge. Bring true damage or armor shred.",
         counters: [
@@ -659,7 +1048,7 @@
             label: "Hard / Safe",
             squad: "Bo-Katan (Mand'alor) (LS Mandos)",
             comp: "Bo-Katan (Mand'alor), IG-12 & Grogu, Paz Vizsla, Kelleran Beq / Beskar Mando",
-            banners: "Premier Counter (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Massive True Damage ignores Lord Vader's sky-high armor and Mastery stacking. Burn Maul/Appo first, then execute LV."
           },
           {
@@ -667,7 +1056,7 @@
             label: "Hard / Safe",
             squad: "Jedi Master Luke + JTL / JKCK",
             comp: "JMLS, Jedi Knight Cal Kestis, Jedi Training Leia / JKL, Revan, Hermit Yoda",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "JMLS tanks Maul's opening Anguish volleys while JKCK builds up Instakill for Royal Guard/Ninth Sister and JTL/JKL shreds LV."
           },
           {
@@ -675,7 +1064,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Fennec Shand + Bounty Hunters / BAM",
             comp: "Fennec Shand, Bossk, Greef Karga, The Mandalorian, Beskar Mando",
-            banners: "Classic Non-GL Counter (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Fennec's 5-hit basic triggers Contract almost instantly; Disintegrate Royal Guard/Maul and burn LV down before his second Ultimate."
           },
           {
@@ -683,8 +1072,8 @@
             label: "Hard / Safe",
             squad: "GL Leia Organa (Rebels)",
             comp: "GL Leia, Captain Drogan, R2-D2, Old Ben, Admiral Raddus",
-            banners: "Safe 1-Shot (18–20 Banners)",
-            strategy: "Leia's team-wide Daze immunity and Drogan's huge critical hits dismantle LV's supporting cast before LV scales."
+            banners: "18–20 Banners",
+            strategy: "Leia's team-wide Daze immunity and Drogan's critical hits dismantle LV's supporting cast before LV scales."
           }
         ]
       },
@@ -692,10 +1081,9 @@
         id: "rey",
         num: 8,
         section: "gl",
-        shortName: "GL Rey",
+        categoryLabel: "Galactic Legend",
         name: "Rey (Resistance / UFU Swarm)",
         comp: "Rey, Ben Solo, Ezra Bridger (Exile) / Jedi Cal / General Kenobi / Barriss / L3-37",
-        alertBadge: "GL Wall • Ben Solo Invulnerability • Sudden Whirlwind",
         killOrder: "Ben Solo (drop Rey <50% first) → Ezra (Exile) / Cal → Tanks → Rey",
         cronNote: "Ben Solo cannot be defeated while Rey is above 50% Health, and Rey cannot be defeated while Ben is alive. Drop Rey under 50%, kill Ben immediately, then finish Rey.",
         counters: [
@@ -704,7 +1092,7 @@
             label: "TW Omicron",
             squad: "Starkiller (EP, oMara, oJuhani, Visas)",
             comp: "Emperor Palpatine, oMara Jade, Starkiller, oJuhani, Visas Marr",
-            banners: "Premier TW Omi Counter (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "oJuhani + oMara turn-meter engine keeps Rey/Ben perma-shocked/stunned. Pull it Out of the Sky clears Inspired buffs and deletes Ben once Rey dips below 50%."
           },
           {
@@ -712,7 +1100,7 @@
             label: "Hard / Safe",
             squad: "The Stranger (UFU / Sith)",
             comp: "The Stranger + UFU / Sith core",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Overwhelms Rey's Damage Immunity thresholds and isolates Ben Solo cleanly even when paired with Exile Ezra."
           },
           {
@@ -720,7 +1108,7 @@
             label: "TW Omicron",
             squad: "oAdmiral Trench + Separatists",
             comp: "oAdmiral Trench, Wat Tambor, Jango Fett, Nute Gunray, Count Dooku",
-            banners: "TW Omi Counter (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Jango's Conflagration reduces max health through Damage Immunity while Trench locks down Exile Ezra and Ben Solo."
           },
           {
@@ -728,15 +1116,15 @@
             label: "Hard / Safe",
             squad: "Jedi Master Mace Windu (Vanguard)",
             comp: "Jedi Master Mace Windu + Jedi Vanguard core",
-            banners: "Safe 1-Shot (18–20 Banners)",
-            strategy: "Shatterpoint and Jedi Vanguard survivability easily absorb Sudden Whirlwind and cleave through Rey/Ben."
+            banners: "18–20 Banners",
+            strategy: "Shatterpoint and Jedi Vanguard survivability absorb Sudden Whirlwind and cleave through Rey and Ben."
           },
           {
             type: "efficiency",
             label: "Efficiency / Off-Meta",
             squad: "Malicos UFU (oCere + oMalicos)",
             comp: "oCere Junda, oTaron Malicos, Maul / Fulcrum Ahsoka, Cal Kestis, KRU",
-            banners: "Non-GL Counter (18–19 Banners)",
+            banners: "18–19 Banners",
             strategy: "Malicos prevents revives and ramps massive AoE damage to push Rey under 50% and obliterate Ben Solo in the same sequence."
           }
         ]
@@ -745,10 +1133,9 @@
         id: "slkr",
         num: 9,
         section: "gl",
-        shortName: "SLKR + DS Rey",
+        categoryLabel: "Galactic Legend",
         name: "Supreme Leader Kylo Ren (First Order)",
         comp: "Supreme Leader Kylo Ren, Dark Side Rey (Vision), General Hux, Sith Trooper, FO Stormtrooper / KRU",
-        alertBadge: "GL Wall • DS Rey Anti-Cheese • Stasis Siphon",
         killOrder: "Dark Side Rey (Vision) → General Hux → Sith Trooper → Tank → SLKR",
         cronNote: "Dark Side Rey shuts down cheap JKR/JKL cheese counters by punishing turn-meter manipulation and reviving/buffing SLKR. Respect her AoE shock/lightning.",
         counters: [
@@ -757,7 +1144,7 @@
             label: "Hard / Safe",
             squad: "Jedi Master Luke + JKCK / JKL",
             comp: "JMLS, Jedi Knight Cal Kestis, Jedi Knight Luke, Jedi Knight Revan, Hermit Yoda",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Direct Focus Dark Side Rey with JKR first, eliminate Hux next to stop bonus turns, and use JKCK Instakill on KRU/FOST."
           },
           {
@@ -765,7 +1152,7 @@
             label: "Hard / Safe",
             squad: "GL Leia Organa (Rebels)",
             comp: "GL Leia, Captain Drogan, R2-D2, Old Ben, Baze Malbus",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Leia prevents First Order stun trains and Drogan deletes Dark Side Rey on his opening burst."
           },
           {
@@ -773,7 +1160,7 @@
             label: "Hard / Safe",
             squad: "Jedi Master Kenobi + CAT",
             comp: "JMK, Commander Ahsoka Tano, General Kenobi, Padmé Amidala, Snips",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Force Leap Dark Side Rey on Turn 1 to remove the biggest threat immediately, then control SLKR with JMK's cooldown manipulation."
           },
           {
@@ -781,7 +1168,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Malgus + Darth Revan",
             comp: "Darth Malgus, Darth Revan, Bastila Shan (Fallen), Darth Malak, Darth Talon",
-            banners: "Risky vs DS Rey (17–19 Banners)",
+            banners: "17–19 Banners (Check DS Rey)",
             strategy: "Only use if DS Rey is absent or low relic. Insanity Fear locks Hux/Sith Trooper while Malgus Dark Deception bursts SLKR."
           }
         ]
@@ -790,19 +1177,18 @@
         id: "jmls",
         num: 10,
         section: "gl",
-        shortName: "JML (Jedi)",
+        categoryLabel: "Galactic Legend",
         name: "Jedi Master Luke Skywalker (Jedi)",
         comp: "JMLS, Jedi Knight Luke, Jedi Knight Cal Kestis, Jedi Training Leia (JTL) / Hermit Yoda, Revan",
-        alertBadge: "GL Wall • Perma-Taunt • JKCK Instakill Clock",
         killOrder: "Jedi Knight Cal Kestis → Jedi Knight Revan → JTL / JKL → JMLS",
-        cronNote: "If JKCK reaches 30 stacks of Insight, he will Instakill your tank/leader. Bring buffs/burst or Fear/Isolate to bypass JMLS's taunt.",
+        cronNote: "If JKCK reaches 30 stacks of Insight, he will Instakill your tank/leader. Bring burst or Fear/Isolate to bypass JMLS's taunt.",
         counters: [
           {
             type: "hard",
             label: "Hard / Safe",
             squad: "Darth Malgus + Sith Empire",
             comp: "Darth Malgus, Darth Revan, Bastila Shan (Fallen), Darth Malak, Darth Talon",
-            banners: "Premier Non-GL Counter (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Fear bypasses JMLS taunt; focus JKCK and JKR down with Dark Deception and Malak Drain Life before JKCK reaches Instakill."
           },
           {
@@ -810,15 +1196,15 @@
             label: "Hard / Safe",
             squad: "Supreme Leader Kylo Ren + DS Rey",
             comp: "SLKR, Dark Side Rey (Vision), Hux, Sith Trooper, KRU",
-            banners: "Safe 1-Shot (18–20 Banners)",
-            strategy: "SLKR's AoE Stasis Strike cleaves right behind JMLS's taunt to kill JKCK and JKR while ramping massive Mastery."
+            banners: "18–20 Banners",
+            strategy: "SLKR's AoE Stasis Strike cleaves right behind JMLS's taunt to kill JKCK and JKR while ramping Mastery."
           },
           {
             type: "hard",
             label: "Hard / Safe",
             squad: "Reva Inquisitors (Third Sister)",
             comp: "Third Sister, Grand Inquisitor, Seventh Sister, Fifth Brother, Eighth Brother",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "AoE Purge and GI's Ready to Die shred Jedi squads rapidly while Reva absorbs JKCK's Instakill if it ever goes off."
           },
           {
@@ -826,7 +1212,7 @@
             label: "TW Omicron",
             squad: "General Grievous + oDroideka",
             comp: "General Grievous, oDroideka, B1, B2, MagnaGuard / Nute Gunray",
-            banners: "TW Omi Off-Meta (17–19 Banners)",
+            banners: "17–19 Banners",
             strategy: "B2 strips buffs constantly and oDroideka assists melt JMLS's protection pool, triggering GG bonus turns to wipe the backline."
           }
         ]
@@ -835,10 +1221,9 @@
         id: "see",
         num: 11,
         section: "gl",
-        shortName: "Sith Eternal",
+        categoryLabel: "Galactic Legend",
         name: "Sith Eternal Emperor (Sith)",
         comp: "Sith Eternal Emperor, Wat Tambor, The Armorer, Darth Malak / Darth Talon / Savage Opress",
-        alertBadge: "GL Wall • Linked Protection Drain • Beskar Armor",
         killOrder: "Wat Tambor → The Armorer → Darth Malak / Savage → Sith Eternal Emperor",
         cronNote: "If SEE gets 3 stacks of Beskar Armor from Armorer, he gains massive defense and counterattack. Kill Armorer before she uses All Must Serve.",
         counters: [
@@ -847,7 +1232,7 @@
             label: "Hard / Safe",
             squad: "Supreme Leader Kylo Ren (FO / Solo)",
             comp: "SLKR (Solo or with Hux/FOST/DS Rey)",
-            banners: "Safe 1-Shot (19–22 Banners)",
+            banners: "19–22 Banners",
             strategy: "SLKR is immune to SEE's Link turn-meter drain and ramps Siphon fast enough to one-shot SEE right after SEE transforms."
           },
           {
@@ -855,7 +1240,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Imperial Troopers (Veers / Piett)",
             comp: "General Veers, Admiral Piett, Dark Trooper, Moff Gideon, Range Trooper",
-            banners: "Classic Efficiency (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Outspeed Wat/SEE with Piett or Gideon, stack Emperor's Trap, and let Dark Trooper punch through Wat, Armorer, and SEE before Link."
           },
           {
@@ -863,261 +1248,22 @@
             label: "Efficiency / Off-Meta",
             squad: "Wampa (Omicron Solo)",
             comp: "Wampa (Solo)",
-            banners: "24-Banner Solo (Check Comp!)",
+            banners: "24 Banners (Check Comp)",
             strategy: "ONLY use if Malak, Talon, and Savage are NOT on the team (safe vs SEE + Wat + Armorer/trash Sith). Ramp Furious Foe and cleave."
           }
         ]
       },
 
       // =========================================================================
-      // SECTION 2: TW OMICRON & CONQUEST / JOURNEY META WALLS
+      // SECTION 2A: TW OMICRON WALLS
       // =========================================================================
       {
-        id: "the-stranger",
-        num: 12,
-        section: "meta",
-        shortName: "The Stranger",
-        name: "The Stranger (Unaligned Force Users)",
-        comp: "The Stranger, Dark Side Rey / Malicos / Maul / Ninth Sister / Kru (UFU & Sith Core)",
-        alertBadge: "Conquest Meta • Anti-Jedi Shred • High Burst",
-        killOrder: "Primary Attacker (Malicos/Maul) → The Stranger → Supporting Tanks",
-        cronNote: "The Stranger punishes Jedi heavily and strips protection rapidly. Avoid bringing JMK or JMLS into high-relic Stranger walls.",
-        counters: [
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Supreme Leader Kylo Ren + DS Rey",
-            comp: "SLKR, Dark Side Rey (Vision), General Hux, Sith Trooper, KRU",
-            banners: "Safest Hard Counter (19–20 Banners)",
-            strategy: "Stun/control the enemy secondary attacker with SLKR poke, absorb the opening burst with KRU/DS Rey, and sweep with Ultimate."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "GL Leia Organa (Rebels)",
-            comp: "GL Leia, Captain Drogan, R2-D2, Old Ben, Baze Malbus",
-            banners: "Safe 1-Shot (18–20 Banners)",
-            strategy: "Non-Jedi Rebel core avoids anti-Jedi triggers while Drogan snipes The Stranger's offensive threats."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "Satele Shan + Old Republic",
-            comp: "Satele Shan, Jedi Knight Revan, Bastila Shan, Jolee Bindo, Zaalbar / Visas",
-            banners: "High Mod/Turn-Order Check (18–19 Banners)",
-            strategy: "Requires superior speed mods and strict turn order to protect JKR from opening burst; use Satele's Force Meditation to stabilize and burst."
-          }
-        ]
-      },
-      {
-        id: "great-mothers",
-        num: 13,
-        section: "meta",
-        shortName: "Great Mothers",
-        name: "Great Mothers (Peridea Nightsisters)",
-        comp: "Great Mothers, Morgan Elsbeth, Night Trooper, Death Trooper (Peridea), Nightsister Spirit / Merrin",
-        alertBadge: "Meta Wall • Doomed & Blessed • Immune to TM Reduction",
-        killOrder: "Morgan Elsbeth → Night Trooper → Death Trooper (Peridea) → Great Mothers",
-        cronNote: "Great Mothers cannot be targeted while allies are alive, and Morgan Elsbeth holds Blessed taunt. You MUST kill Morgan first.",
-        counters: [
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Jedi Master Kenobi + CAT",
-            comp: "JMK, Commander Ahsoka Tano, General Kenobi, Padmé Amidala, Snips",
-            banners: "Premier Hard Counter (19–20 Banners)",
-            strategy: "Use CAT's Force Leap on Turn 1 to instantly delete Morgan Elsbeth, removing Blessed and exposing Night Trooper and Great Mothers."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Jabba the Hutt (Hutt Cartel)",
-            comp: "Jabba, Krrsantan, Boushh (Leia), Skiff Guard Lando, Embo",
-            banners: "Safe 1-Shot (18–20 Banners)",
-            strategy: "Thermal Detonators ignore Blessed defense bonuses and melt Morgan and Night Trooper before Jabba eats Great Mothers."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "Reva Inquisitors (GI or Reva Lead)",
-            comp: "Grand Inquisitor / Third Sister, Seventh Sister, Fifth Brother, Eighth Brother",
-            banners: "Non-GL Counter (18–19 Banners)",
-            strategy: "Stack Purge rapidly on Morgan Elsbeth and burst her down before Doomed cripples your primary attacker."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Jedi Master Mace Windu (Vanguard)",
-            comp: "Jedi Master Mace Windu + Jedi Vanguard squad",
-            banners: "Safe 1-Shot (18–20 Banners)",
-            strategy: "Shatterpoint strips Morgan's durability and lets Vanguard attackers cleave through Peridea Pals cleanly."
-          }
-        ]
-      },
-      {
-        id: "baylan-skoll",
-        num: 14,
-        section: "meta",
-        shortName: "Baylan Skoll",
-        name: "Baylan Skoll (Mercenaries)",
-        comp: "Baylan Skoll, Shin Hati, Marrok, Qi'ra / Hondo Ohnaka / Dash Rendar",
-        alertBadge: "Journey Meta • Soldier of Fortune • Anti-Jedi",
-        killOrder: "Shin Hati → Marrok → Hondo / Dash → Baylan Skoll",
-        cronNote: "Shin Hati deals massive follow-up damage and applies Purge/Armor Shred. Burst Shin Hati immediately before Baylan ramps Soldier of Fortune.",
-        counters: [
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "GL Ahsoka Tano (Spectre)",
-            comp: "GLAT, Ezra Bridger (Exile), General Syndulla, Huyang, Sabine Wren (Padawan)",
-            banners: "Lore & Meta Hard Counter (19–20 Banners)",
-            strategy: "Exile Ezra locks down Baylan/Shin bonus turns while GLAT and Sabine dismantle Shin Hati and Marrok."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Jedi Master Kenobi + CAT",
-            comp: "JMK, Commander Ahsoka Tano, General Kenobi, Padmé Amidala, Snips",
-            banners: "Safe 1-Shot (19–20 Banners)",
-            strategy: "Instakill Shin Hati or Baylan on Turn 1 with CAT's Force Leap; without Shin's damage output, the Mercenary squad collapses."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "Queen Amidala (Naboo GR)",
-            comp: "Queen Amidala, Master Qui-Gon, Padawan Obi-Wan, Shaak Ti, Barriss Offee",
-            banners: "Premier Non-GL Counter (18–20 Banners)",
-            strategy: "Handmaiden Decoy tanks Baylan's opening strike while MQG and POW burst Shin Hati down in two turns."
-          }
-        ]
-      },
-      {
-        id: "jmmw",
-        num: 15,
-        section: "meta",
-        shortName: "JM Mace Windu",
-        name: "Jedi Master Mace Windu (Jedi Vanguard)",
-        comp: "Jedi Master Mace Windu, Jocasta Nu / Kelleran Beq / Depa Billaba / Temple Guard (Jedi Vanguard)",
-        alertBadge: "Journey Meta • Shatterpoint Lock • Vanguard Assist",
-        killOrder: "Jocasta Nu / Primary Vanguard DPS → Kelleran Beq → JMMW",
-        cronNote: "Shatterpoint bypasses armor and forces taunt; bring high burst or anti-Jedi control so Vanguard doesn't chain endless counterattacks.",
-        counters: [
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Supreme Leader Kylo Ren + DS Rey",
-            comp: "SLKR, Dark Side Rey (Vision), General Hux, Sith Trooper, KRU",
-            banners: "Safe 1-Shot (19–20 Banners)",
-            strategy: "SLKR stun-locks JMMW while AoE sweeps cleave the squishy Vanguard support units."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "The Stranger (UFU / Sith)",
-            comp: "The Stranger + UFU / Sith core",
-            banners: "Safe 1-Shot (19–20 Banners)",
-            strategy: "Anti-Jedi mechanics tear directly through Jedi Vanguard protection and Shatterpoint defenses."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "Great Mothers + Peridea Pals",
-            comp: "Great Mothers, Morgan Elsbeth, Night Trooper, Death Trooper (Peridea), Merrin",
-            banners: "Non-GL Counter (18–19 Banners)",
-            strategy: "Doom shuts down JMMW's bonus turns while Morgan absorbs Shatterpoint hits and Blight melts the Jedi line."
-          }
-        ]
-      },
-      {
-        id: "reva",
-        num: 16,
-        section: "meta",
-        shortName: "Reva Inquisitors",
-        name: "Reva / Third Sister (Inquisitorius)",
-        comp: "Third Sister, Grand Inquisitor, Seventh Sister, Fifth Brother, Eighth Brother",
-        alertBadge: "Conquest Meta • 6-Stack Purge Start • 3x Revive",
-        killOrder: "Grand Inquisitor → Seventh Sister → Fifth / Eighth Brother → Third Sister (3x)",
-        cronNote: "Team starts with 6 stacks of Purge on all enemies. Do NOT bring Jedi teams that rely on debuffing without cleansing, or GI will wipe you Turn 1.",
-        counters: [
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Jedi Master Luke + JKCK",
-            comp: "JMLS, Jedi Knight Cal Kestis, Jedi Knight Luke, Revan, Hermit Yoda",
-            banners: "Safe 1-Shot (19–20 Banners)",
-            strategy: "JMLS absorbs opening Purge torture; focus Grand Inquisitor first and use JKCK Instakill to strip Reva's Hatred stacks faster."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "Phoenix + oCaptain Rex",
-            comp: "Hera Syndulla, oCaptain Rex, Chopper, Kanan Jarrus, Sabine Wren",
-            banners: "Top Non-GL Counter (19–20 Banners)",
-            strategy: "CRex's AoE Daze and Stagger completely stop Inquisitor bonus turns while Kanan heals off Purge DOTs."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "Queen Amidala (Naboo GR)",
-            comp: "Queen Amidala, Master Qui-Gon, Padawan Obi-Wan, Shaak Ti, Barriss",
-            banners: "Non-GL Counter (18–20 Banners)",
-            strategy: "Handmaiden Decoy eats GI's Torture combo while POW AoEs cleave through Seventh Sister and Grand Inquisitor."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "Darth Traya + oSavage Triumvirate",
-            comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-            banners: "Non-GL Counter (18–19 Banners)",
-            strategy: "Isolate Third Sister so she cannot taunt, let enemy assists hurt themselves via Traya lead, and Annihilate GI/Reva."
-          }
-        ]
-      },
-      {
-        id: "queen-amidala",
-        num: 17,
-        section: "meta",
-        shortName: "Queen Amidala",
-        name: "Queen Amidala (Naboo Galactic Republic)",
-        comp: "Queen Amidala, Master Qui-Gon, Padawan Obi-Wan, Shaak Ti / Echo / Barriss Offee",
-        alertBadge: "Conquest Meta • Handmaiden Decoy • Protection Up",
-        killOrder: "Handmaiden Decoy → Padawan Obi-Wan → Master Qui-Gon → Queen Amidala",
-        cronNote: "While Handmaiden Decoy is active, Queen Amidala cannot be defeated and the squad gains massive offense/defense. AoE or focused burst is mandatory.",
-        counters: [
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Darth Bane + Sith (Rule of Two)",
-            comp: "Darth Bane + 1 High-Relic Sith (Darth Malak / Sith Assassin)",
-            banners: "Premier Counter (20–21 Banners)",
-            strategy: "Rule of Two AoE Siphon destroys the Decoy and Padawan Obi-Wan simultaneously, leaving Queen Amidala defenseless."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Supreme Leader Kylo Ren (First Order)",
-            comp: "SLKR, Dark Side Rey / Hux, Sith Trooper, KRU, FO Stormtrooper",
-            banners: "Safe 1-Shot (19–20 Banners)",
-            strategy: "SLKR's AoE swipe and Ultimate cleave right through the Decoy and delete POW/MQG together."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "oCere Junda + oMalicos UFU",
-            comp: "oCere Junda, oTaron Malicos, Cal Kestis, Fulcrum Ahsoka, KRU",
-            banners: "Non-GL Counter (18–20 Banners)",
-            strategy: "Malicos's ramping AoE rock throw ignores single-target Decoy stalling and wipes POW and MQG in one turn."
-          }
-        ]
-      },
-      {
         id: "ophasma",
-        num: 18,
+        num: 12,
         section: "omicron",
-        shortName: "oPhasma FO",
-        name: "oPhasma First Order (TW Omicron Wall)",
+        categoryLabel: "TW Omicron Wall",
+        name: "oPhasma First Order",
         comp: "oCaptain Phasma, FO TIE Pilot (oFOTP), General Hux, Sith Trooper, KRU / FO Stormtrooper",
-        alertBadge: "TW Omicron Wall • 100% Advantage TM Train • Bonus Turns",
         killOrder: "General Hux → Sith Trooper → FO TIE Pilot → Captain Phasma → KRU",
         cronNote: "In TW, Phasma + FOTP Omicrons grant massive opening speed and bonus turns whenever Advantage is gained. Bring Han Solo or Daze.",
         counters: [
@@ -1126,7 +1272,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "Safest 20-Banner Counter",
+            banners: "20 Banners",
             strategy: "Han Solo shoots first to stun General Hux (stopping Advantage TM train), then burst Sith Trooper before he assists."
           },
           {
@@ -1134,7 +1280,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Bad Batch (Hunter Lead)",
             comp: "Hunter, Echo, Tech, Wrecker, Omega / Shaak Ti",
-            banners: "Clean Non-GL (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Fast Echo opens with AoE Daze and Buff Immunity, completely shutting down Advantage and bonus turn chains."
           },
           {
@@ -1142,19 +1288,18 @@
             label: "Efficiency / Off-Meta",
             squad: "Imperial Troopers (Veers / Piett)",
             comp: "General Veers, Admiral Piett, Dark Trooper, Moff Gideon, Range Trooper",
-            banners: "Speed Check Counter (19–20 Banners)",
+            banners: "19–20 Banners (Speed Check)",
             strategy: "ONLY use if your Piett/Gideon outspeeds oPhasma-boosted Hux. Once Gideon/Piett goes first, FO never takes a turn."
           }
         ]
       },
       {
         id: "opoggle",
-        num: 19,
+        num: 13,
         section: "omicron",
-        shortName: "oPoggle Geos",
-        name: "oPoggle Geonosians (TW Omicron Wall)",
+        categoryLabel: "TW Omicron Wall",
+        name: "oPoggle Geonosians",
         comp: "Geonosian Brood Alpha, oPoggle the Lesser, Geonosian Spy, Geonosian Soldier, Sun Fac",
-        alertBadge: "TW Omicron Wall • Hive Mind Revive • Ability Block Swarm",
         killOrder: "Geonosian Brood Alpha → Geonosian Spy → Poggle the Lesser → Sun Fac / Soldier",
         cronNote: "oPoggle revives fallen Geos and gives massive offense/tenacity in TW. Do NOT underestimate with weak cleanup squads—Geo Spy will one-shot.",
         counters: [
@@ -1163,7 +1308,7 @@
             label: "Hard / Safe",
             squad: "Darth Traya + Sith Triumvirate",
             comp: "Darth Traya, Darth Sion, Darth Nihilus (+ oSavage or Darth Talon)",
-            banners: "20–22 Banner Hard Counter",
+            banners: "20–22 Banners",
             strategy: "Traya's unique damages Geos every time they attack out of turn; Isolate GBA and watch the bugs kill themselves in two turns."
           },
           {
@@ -1171,7 +1316,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Vader (Solo or +2)",
             comp: "Darth Vader (Solo with high speed/crit, or with Palpatine/Thrawn)",
-            banners: "22–24 Banner Solo",
+            banners: "22–24 Banners",
             strategy: "Force Crush into Merciless Massacre chains Culling Blades into GBA and Spy before they can land Ability Block."
           },
           {
@@ -1179,7 +1324,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Padmé Amidala (Galactic Republic)",
             comp: "Padmé Amidala, Jedi Knight Anakin, General Kenobi, Ahsoka Tano, C-3PO / Barriss",
-            banners: "Reliable 19–20 Banners",
+            banners: "19–20 Banners",
             strategy: "Every Geo assist feeds Padmé's squad stacks of Courage; JKA's AoE wipes the entire hive once Courage reaches 10+ stacks."
           },
           {
@@ -1187,28 +1332,27 @@
             label: "Efficiency / Off-Meta",
             squad: "Nightsisters (Talzin + Merrin)",
             comp: "Mother Talzin, Merrin, Old Daka, Asajj Ventress, Nightsister Zombie",
-            banners: "Clean 19–20 Banners",
+            banners: "19–20 Banners",
             strategy: "Plague bypasses Geo protection sharing and kills GBA/Poggle through equalized health pools."
           }
         ]
       },
       {
         id: "oddk-trench",
-        num: 20,
+        num: 14,
         section: "omicron",
-        shortName: "oDDK / oTrench",
-        name: "oDroideka / oTrench Separatists (TW Omicron Wall)",
+        categoryLabel: "TW Omicron Wall",
+        name: "oDroideka / oTrench Separatists",
         comp: "General Grievous / oAdmiral Trench, oDroideka, B1 Battle Droid, B2 Super Battle Droid, MagnaGuard / Wat",
-        alertBadge: "TW Omicron Wall • Damage Immunity DDK • Constant Assists",
         killOrder: "B2 Super Battle Droid → oDroideka → General Grievous / Trench → B1 → MagnaGuard",
-        cronNote: "In TW, oDroideka assists on every Separatist action and gains Damage Immunity + massive True Damage. Kill B2 first so buffs aren't stripped.",
+        cronNote: "In TW, oDroideka assists on every Separatist action and gains Damage Immunity + True Damage. Kill B2 first so buffs aren't stripped.",
         counters: [
           {
             type: "hard",
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "Safest 20-Banner Counter",
+            banners: "20 Banners",
             strategy: "Han stuns B2 (or Wat/DDK) on opener; use CLS buff immunity on oDroideka so it cannot gain Damage Immunity, then burn GG."
           },
           {
@@ -1216,7 +1360,7 @@
             label: "Hard / Safe",
             squad: "Bad Batch (Hunter Lead)",
             comp: "Hunter, Echo, Tech, Wrecker, Omega",
-            banners: "19–20 Banner Hard Counter",
+            banners: "19–20 Banners",
             strategy: "Echo's opening AoE applies Daze and Buff Immunity to the whole team, blocking oDDK Damage Immunity and GG bonus turns."
           },
           {
@@ -1224,19 +1368,18 @@
             label: "Efficiency / Off-Meta",
             squad: "Wampa (Omicron Solo — GG Lead Only)",
             comp: "Wampa (Solo with High Tenacity)",
-            banners: "24-Banner Solo (GG Lead Only!)",
+            banners: "24 Banners (GG Lead Only)",
             strategy: "Works cleanly against General Grievous + oDDK (do NOT use vs oAdmiral Trench/Wat). High tenacity resists Target Lock and cleaves."
           }
         ]
       },
       {
         id: "ophera-crex",
-        num: 21,
+        num: 15,
         section: "omicron",
-        shortName: "oHera / oCRex",
-        name: "oHera / oCaptain Rex Phoenix (TW Omicron Wall)",
+        categoryLabel: "TW Omicron Wall",
+        name: "oHera / oCaptain Rex Phoenix",
         comp: "oHera Syndulla, oCaptain Rex, Chopper, Kanan Jarrus, Sabine Wren / Zeb",
-        alertBadge: "TW Omicron Wall • Shared Uniques • Endless TM & Daze",
         killOrder: "Captain Rex → Hera Syndulla → Sabine Wren → Chopper / Kanan",
         cronNote: "Dual TW Omicrons (oHera + oCRex) make Phoenix blisteringly fast with constant assists, counters, and Daze. Never send slow teams.",
         counters: [
@@ -1245,7 +1388,7 @@
             label: "Hard / Safe",
             squad: "Imperial Troopers (Veers / Piett)",
             comp: "General Veers, Admiral Piett, Dark Trooper, Moff Gideon, Range Trooper",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Outspeed CRex with Piett/Gideon, mark and delete Captain Rex immediately with Dark Trooper, and ride the TM train to zero enemy turns."
           },
           {
@@ -1253,7 +1396,7 @@
             label: "Hard / Safe",
             squad: "Darth Traya + Sith Triumvirate",
             comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-            banners: "19–20 Banner Hard Counter",
+            banners: "19–20 Banners",
             strategy: "Traya's passive punishes every Phoenix assist; Isolate Kanan/Chopper and annihilate Captain Rex."
           },
           {
@@ -1261,19 +1404,18 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "19–20 Banner Hard Counter",
+            banners: "19–20 Banners",
             strategy: "Han Solo shoots first to stun Captain Rex, preventing his AoE Daze/Tenacity Down opener, then delete CRex and Hera."
           }
         ]
       },
       {
         id: "ostarkiller",
-        num: 22,
+        num: 16,
         section: "omicron",
-        shortName: "oStarkiller Wall",
-        name: "oJuhani / oMara Jade Starkiller (TW Omicron Wall)",
+        categoryLabel: "TW Omicron Wall",
+        name: "oJuhani / oMara Jade Starkiller",
         comp: "Emperor Palpatine, oMara Jade, Starkiller, oJuhani, Visas Marr",
-        alertBadge: "TW Omicron Wall • Perpetual Stagger/Shock • Pull Star Destroyer",
         killOrder: "Mara Jade → Starkiller → Emperor Palpatine → Visas Marr → Juhani",
         cronNote: "If oMara Jade takes the first turn, she chains Shock + Stagger into EP's AoE Stun and Starkiller's Unleashed wipe. You MUST interrupt Mara.",
         counters: [
@@ -1282,7 +1424,7 @@
             label: "Hard / Safe",
             squad: "General Grievous + oDroideka",
             comp: "General Grievous, oDroideka, B1, B2, MagnaGuard",
-            banners: "Premier Hard Counter (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Grievous lead reduces enemy potency/resistances and B2 interrupts the TM loop; target Mara Jade first and wipe with GG AoEs."
           },
           {
@@ -1290,7 +1432,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Han Solo shoots first to stun Mara Jade, completely breaking the EP/Mara turn-meter engine before Starkiller ever builds Unleashed."
           },
           {
@@ -1298,19 +1440,326 @@
             label: "Efficiency / Off-Meta",
             squad: "Dash Rendar Prepared Scoundrels",
             comp: "Dash Rendar, Vandor Chewbacca, Kuiil, IG-11, L3-37",
-            banners: "Non-GL Counter (18–20 Banners)",
-            strategy: "Fast Dash/Kuiil opens with massive AoE burst onto Mara Jade while Vandor Chewie revives anyone caught by Starkiller's ult."
+            banners: "18–20 Banners",
+            strategy: "Fast Dash/Kuiil opens with AoE burst onto Mara Jade while Vandor Chewie revives anyone caught by Starkiller's ult."
+          }
+        ]
+      },
+      {
+        id: "okelleran-oqgj",
+        num: 17,
+        section: "omicron",
+        categoryLabel: "TW Omicron Wall",
+        name: "oKelleran Beq / Qui-Gon Jinn Jedi",
+        comp: "oKelleran Beq (or oQui-Gon Jinn), Jedi Knight Anakin, Mace Windu, Ki-Adi-Mundi, Aayla / Barriss",
+        killOrder: "Kelleran Beq / Qui-Gon Jinn → Jedi Knight Anakin (immediately!) → KAM → Mace Windu",
+        cronNote: "When oQGJ dies (or Kelleran's savior triggers), Jedi Knight Anakin gets a bonus turn with +400% Offense. Daze/Stun JKA before killing the leader.",
+        counters: [
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Bad Batch (Hunter Lead)",
+            comp: "Hunter, Echo, Tech, Wrecker, Omega",
+            banners: "20 Banners",
+            strategy: "Echo's opening AoE applies Daze and Buff Immunity to JKA, completely neutralizing JKA's bonus turn nuke when Kelleran/QGJ drops."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "CLS Rebels (Han & Chewie)",
+            comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
+            banners: "19–20 Banners",
+            strategy: "Stun JKA with Han Solo, trigger Kelleran's protection/defeat, and keep JKA stun-locked until he is eliminated."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Darth Revan + Malak / Malgus",
+            comp: "Darth Revan, Bastila Shan (Fallen), Darth Malak, Sith Marauder, Darth Talon",
+            banners: "19–20 Banners",
+            strategy: "Insanity spreads Fear across the entire Jedi team, preventing JKA from taking his retaliatory AoE turn."
+          }
+        ]
+      },
+      {
+        id: "omace-padme",
+        num: 18,
+        section: "omicron",
+        categoryLabel: "TW Omicron Wall",
+        name: "oMace Windu / Padmé Galactic Republic",
+        comp: "Padmé Amidala, Jedi Knight Anakin, General Kenobi, oMace Windu, Ahsoka Tano / CAT",
+        killOrder: "Jedi Knight Anakin → Padmé Amidala → oMace Windu → General Kenobi → Ahsoka",
+        cronNote: "oMace Windu's TW Omicron forces Shatterpoint onto enemies and makes Padmé's team very tanky. Do NOT bring teams that rely on out-of-turn assists.",
+        counters: [
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Darth Traya + Sith Triumvirate",
+            comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
+            banners: "20 Banners",
+            strategy: "Isolate General Kenobi (or oMace) so taunt disappears, focus Jedi Knight Anakin down first, and Annihilate Padmé."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "CLS Rebels (Han & Chewie)",
+            comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
+            banners: "19–20 Banners",
+            strategy: "Han stuns JKA on opener, CLS removes taunt from GK/Mace with Use the Force, and Rebel burst deletes JKA before Courage stacks."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "General Grievous Droids",
+            comp: "General Grievous, B1, B2, MagnaGuard, Nute Gunray",
+            banners: "18–20 Banners",
+            strategy: "B2 constantly strips Protection Up so Padmé never converts buffs into Courage stacks."
+          }
+        ]
+      },
+
+      // =========================================================================
+      // SECTION 2B: CONQUEST & JOURNEY META WALLS
+      // =========================================================================
+      {
+        id: "the-stranger",
+        num: 19,
+        section: "meta",
+        categoryLabel: "Conquest Meta",
+        name: "The Stranger (Unaligned Force Users)",
+        comp: "The Stranger, Dark Side Rey / Malicos / Maul / Ninth Sister / KRU (UFU & Sith Core)",
+        killOrder: "Primary Attacker (Malicos/Maul) → The Stranger → Supporting Tanks",
+        cronNote: "The Stranger punishes Jedi heavily and strips protection rapidly. Avoid bringing JMK or JMLS into high-relic Stranger walls.",
+        counters: [
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Supreme Leader Kylo Ren + DS Rey",
+            comp: "SLKR, Dark Side Rey (Vision), General Hux, Sith Trooper, KRU",
+            banners: "19–20 Banners",
+            strategy: "Stun/control the enemy secondary attacker with SLKR poke, absorb the opening burst with KRU/DS Rey, and sweep with Ultimate."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "GL Leia Organa (Rebels)",
+            comp: "GL Leia, Captain Drogan, R2-D2, Old Ben, Baze Malbus",
+            banners: "18–20 Banners",
+            strategy: "Non-Jedi Rebel core avoids anti-Jedi triggers while Drogan snipes The Stranger's offensive threats."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "Satele Shan + Old Republic",
+            comp: "Satele Shan, Jedi Knight Revan, Bastila Shan, Jolee Bindo, Zaalbar / Visas",
+            banners: "18–19 Banners (Speed Check)",
+            strategy: "Requires superior speed mods and strict turn order to protect JKR from opening burst; use Satele's Force Meditation to stabilize and burst."
+          }
+        ]
+      },
+      {
+        id: "great-mothers",
+        num: 20,
+        section: "meta",
+        categoryLabel: "Meta Wall",
+        name: "Great Mothers (Peridea Nightsisters)",
+        comp: "Great Mothers, Morgan Elsbeth, Night Trooper, Death Trooper (Peridea), Nightsister Spirit / Merrin",
+        killOrder: "Morgan Elsbeth → Night Trooper → Death Trooper (Peridea) → Great Mothers",
+        cronNote: "Great Mothers cannot be targeted while allies are alive, and Morgan Elsbeth holds Blessed taunt. You MUST kill Morgan first.",
+        counters: [
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Jedi Master Kenobi + CAT",
+            comp: "JMK, Commander Ahsoka Tano, General Kenobi, Padmé Amidala, Snips",
+            banners: "19–20 Banners",
+            strategy: "Use CAT's Force Leap on Turn 1 to instantly delete Morgan Elsbeth, removing Blessed and exposing Night Trooper and Great Mothers."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Jabba the Hutt (Hutt Cartel)",
+            comp: "Jabba, Krrsantan, Boushh (Leia), Skiff Guard Lando, Embo",
+            banners: "18–20 Banners",
+            strategy: "Thermal Detonators ignore Blessed defense bonuses and melt Morgan and Night Trooper before Jabba eats Great Mothers."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "Reva Inquisitors (GI or Reva Lead)",
+            comp: "Grand Inquisitor / Third Sister, Seventh Sister, Fifth Brother, Eighth Brother",
+            banners: "18–19 Banners",
+            strategy: "Stack Purge rapidly on Morgan Elsbeth and burst her down before Doomed cripples your primary attacker."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Jedi Master Mace Windu (Vanguard)",
+            comp: "Jedi Master Mace Windu + Jedi Vanguard squad",
+            banners: "18–20 Banners",
+            strategy: "Shatterpoint strips Morgan's durability and lets Vanguard attackers cleave through Peridea Pals cleanly."
+          }
+        ]
+      },
+      {
+        id: "baylan-skoll",
+        num: 21,
+        section: "meta",
+        categoryLabel: "Journey Meta",
+        name: "Baylan Skoll (Mercenaries)",
+        comp: "Baylan Skoll, Shin Hati, Marrok, Qi'ra / Hondo Ohnaka / Dash Rendar",
+        killOrder: "Shin Hati → Marrok → Hondo / Dash → Baylan Skoll",
+        cronNote: "Shin Hati deals massive follow-up damage and applies Purge/Armor Shred. Burst Shin Hati immediately before Baylan ramps Soldier of Fortune.",
+        counters: [
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "GL Ahsoka Tano (Spectre)",
+            comp: "GLAT, Ezra Bridger (Exile), General Syndulla, Huyang, Sabine Wren (Padawan)",
+            banners: "19–20 Banners",
+            strategy: "Exile Ezra locks down Baylan/Shin bonus turns while GLAT and Sabine dismantle Shin Hati and Marrok."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Jedi Master Kenobi + CAT",
+            comp: "JMK, Commander Ahsoka Tano, General Kenobi, Padmé Amidala, Snips",
+            banners: "19–20 Banners",
+            strategy: "Instakill Shin Hati or Baylan on Turn 1 with CAT's Force Leap; without Shin's damage output, the Mercenary squad collapses."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "Queen Amidala (Naboo GR)",
+            comp: "Queen Amidala, Master Qui-Gon, Padawan Obi-Wan, Shaak Ti, Barriss Offee",
+            banners: "18–20 Banners",
+            strategy: "Handmaiden Decoy tanks Baylan's opening strike while MQG and POW burst Shin Hati down in two turns."
+          }
+        ]
+      },
+      {
+        id: "jmmw",
+        num: 22,
+        section: "meta",
+        categoryLabel: "Journey Meta",
+        name: "Jedi Master Mace Windu (Jedi Vanguard)",
+        comp: "Jedi Master Mace Windu, Jocasta Nu / Kelleran Beq / Depa Billaba / Temple Guard (Jedi Vanguard)",
+        killOrder: "Jocasta Nu / Primary Vanguard DPS → Kelleran Beq → JMMW",
+        cronNote: "Shatterpoint bypasses armor and forces taunt; bring high burst or anti-Jedi control so Vanguard doesn't chain endless counterattacks.",
+        counters: [
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Supreme Leader Kylo Ren + DS Rey",
+            comp: "SLKR, Dark Side Rey (Vision), General Hux, Sith Trooper, KRU",
+            banners: "19–20 Banners",
+            strategy: "SLKR stun-locks JMMW while AoE sweeps cleave the squishy Vanguard support units."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "The Stranger (UFU / Sith)",
+            comp: "The Stranger + UFU / Sith core",
+            banners: "19–20 Banners",
+            strategy: "Anti-Jedi mechanics tear directly through Jedi Vanguard protection and Shatterpoint defenses."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "Great Mothers + Peridea Pals",
+            comp: "Great Mothers, Morgan Elsbeth, Night Trooper, Death Trooper (Peridea), Merrin",
+            banners: "18–19 Banners",
+            strategy: "Doom shuts down JMMW's bonus turns while Morgan absorbs Shatterpoint hits and Blight melts the Jedi line."
+          }
+        ]
+      },
+      {
+        id: "reva",
+        num: 23,
+        section: "meta",
+        categoryLabel: "Conquest Meta",
+        name: "Reva / Third Sister (Inquisitorius)",
+        comp: "Third Sister, Grand Inquisitor, Seventh Sister, Fifth Brother, Eighth Brother",
+        killOrder: "Grand Inquisitor → Seventh Sister → Fifth / Eighth Brother → Third Sister (3x)",
+        cronNote: "Team starts with 6 stacks of Purge on all enemies. Do NOT bring Jedi teams that rely on debuffing without cleansing, or GI will wipe you Turn 1.",
+        counters: [
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Jedi Master Luke + JKCK",
+            comp: "JMLS, Jedi Knight Cal Kestis, Jedi Knight Luke, Revan, Hermit Yoda",
+            banners: "19–20 Banners",
+            strategy: "JMLS absorbs opening Purge torture; focus Grand Inquisitor first and use JKCK Instakill to strip Reva's Hatred stacks faster."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "Phoenix + oCaptain Rex",
+            comp: "Hera Syndulla, oCaptain Rex, Chopper, Kanan Jarrus, Sabine Wren",
+            banners: "19–20 Banners",
+            strategy: "CRex's AoE Daze and Stagger completely stop Inquisitor bonus turns while Kanan heals off Purge DOTs."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "Queen Amidala (Naboo GR)",
+            comp: "Queen Amidala, Master Qui-Gon, Padawan Obi-Wan, Shaak Ti, Barriss",
+            banners: "18–20 Banners",
+            strategy: "Handmaiden Decoy eats GI's Torture combo while POW AoEs cleave through Seventh Sister and Grand Inquisitor."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "Darth Traya + oSavage Triumvirate",
+            comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
+            banners: "18–19 Banners",
+            strategy: "Isolate Third Sister so she cannot taunt, let enemy assists hurt themselves via Traya lead, and Annihilate GI/Reva."
+          }
+        ]
+      },
+      {
+        id: "queen-amidala",
+        num: 24,
+        section: "meta",
+        categoryLabel: "Conquest Meta",
+        name: "Queen Amidala (Naboo Galactic Republic)",
+        comp: "Queen Amidala, Master Qui-Gon, Padawan Obi-Wan, Shaak Ti / Echo / Barriss Offee",
+        killOrder: "Handmaiden Decoy → Padawan Obi-Wan → Master Qui-Gon → Queen Amidala",
+        cronNote: "While Handmaiden Decoy is active, Queen Amidala cannot be defeated and the squad gains massive offense/defense. AoE or focused burst is mandatory.",
+        counters: [
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Darth Bane + Sith (Rule of Two)",
+            comp: "Darth Bane + 1 High-Relic Sith (Darth Malak / Sith Assassin)",
+            banners: "20–21 Banners (2-Man)",
+            strategy: "Rule of Two AoE Siphon destroys the Decoy and Padawan Obi-Wan simultaneously, leaving Queen Amidala defenseless."
+          },
+          {
+            type: "hard",
+            label: "Hard / Safe",
+            squad: "Supreme Leader Kylo Ren (First Order)",
+            comp: "SLKR, Dark Side Rey / Hux, Sith Trooper, KRU, FO Stormtrooper",
+            banners: "19–20 Banners",
+            strategy: "SLKR's AoE swipe and Ultimate cleave right through the Decoy and delete POW/MQG together."
+          },
+          {
+            type: "efficiency",
+            label: "Efficiency / Off-Meta",
+            squad: "oCere Junda + oMalicos UFU",
+            comp: "oCere Junda, oTaron Malicos, Cal Kestis, Fulcrum Ahsoka, KRU",
+            banners: "18–20 Banners",
+            strategy: "Malicos's ramping AoE rock throw ignores single-target Decoy stalling and wipes POW and MQG in one turn."
           }
         ]
       },
       {
         id: "darth-malgus",
-        num: 23,
+        num: 25,
         section: "meta",
-        shortName: "Darth Malgus",
+        categoryLabel: "Conquest Meta",
         name: "Darth Malgus (Sith Empire)",
         comp: "Darth Malgus, Darth Revan, Bastila Shan (Fallen), Darth Malak, Sith Marauder / Darth Talon",
-        alertBadge: "Conquest Meta • Doubt Lockout • Dark Deception Nuke",
         killOrder: "Darth Revan → Bastila Shan (Fallen) → Darth Malak → Darth Malgus",
         cronNote: "Doubt prevents buffs and bonus TM, while Malgus gets huge max health bonuses. Avoid debuff-heavy teams that feed Darth Revan's Ferocity.",
         counters: [
@@ -1319,7 +1768,7 @@
             label: "Hard / Safe",
             squad: "Jedi Knight Luke + JKR / Hoda",
             comp: "Jedi Knight Luke (Lead), Jedi Knight Revan, Hermit Yoda, Bastila Shan, Old Ben",
-            banners: "Classic Non-GL Hard Counter (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Fast Hoda/JKR passes turn to JKL for Heroes Arise AoE stun, slowing the entire Sith Empire team to JKL's speed and cutting through DR and Malgus."
           },
           {
@@ -1327,7 +1776,7 @@
             label: "Hard / Safe",
             squad: "JMK or SLKR (GL Overkill)",
             comp: "JMK + CAT or SLKR + First Order",
-            banners: "Guaranteed 20 Banners",
+            banners: "20 Banners",
             strategy: "CAT leaps Malgus Turn 1, or SLKR siphons Mastery off the high-health Sith Empire tanks."
           },
           {
@@ -1335,7 +1784,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Traya + oSavage Triumvirate",
             comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-            banners: "Reliable Non-GL (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Traya cleanses debuffs at start of turn, oSavage soaks Dark Deception, and Nihilus Annihilates Malgus cleanly."
           },
           {
@@ -1343,19 +1792,18 @@
             label: "Efficiency / Off-Meta",
             squad: "General Skywalker (501st Clones)",
             comp: "GAS, Captain Rex, Fives, Echo, ARC Trooper",
-            banners: "Mod-Dependent (17–19 Banners)",
+            banners: "17–19 Banners (Mod Check)",
             strategy: "Risky against R8/R9 Malgus; focus Darth Revan and Bastila first while GAS is standing so Fear doesn't stall your clones."
           }
         ]
       },
       {
         id: "bo-katan-mandalor",
-        num: 24,
+        num: 26,
         section: "meta",
-        shortName: "Bo-Katan Mand'alor",
+        categoryLabel: "Journey Meta",
         name: "Bo-Katan (Mand'alor) (Light Side Mandalorians)",
         comp: "Bo-Katan (Mand'alor), IG-12 & Grogu, Paz Vizsla, Kelleran Beq / The Armorer / Beskar Mando",
-        alertBadge: "Journey Meta • True Damage Swarms • Paz Taunt",
         killOrder: "Bo-Katan (Mand'alor) / IG-12 & Grogu → Paz Vizsla → Kelleran Beq / Armorer",
         cronNote: "LS Mandalorians gain bonus turns and cleanse constantly. Bring Daze or GL-tier control so Paz Vizsla doesn't retaliate wipe your attackers.",
         counters: [
@@ -1364,7 +1812,7 @@
             label: "Hard / Safe",
             squad: "Supreme Leader Kylo Ren (First Order)",
             comp: "SLKR, Dark Side Rey / Hux, Sith Trooper, KRU, FO Stormtrooper",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "SLKR stun-locks Bo-Katan and ramps Mastery past Paz Vizsla's defensive stance."
           },
           {
@@ -1372,7 +1820,7 @@
             label: "Hard / Safe",
             squad: "Jedi Master Kenobi + CAT",
             comp: "JMK, Commander Ahsoka Tano, General Kenobi, Padmé Amidala, Snips",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Force Leap Bo-Katan (Mand'alor) on Turn 1; without her leadership engine, the remaining Mandalorians deal minimal damage."
           },
           {
@@ -1380,7 +1828,7 @@
             label: "Hard / Safe",
             squad: "Lord Vader (Empire / UFU)",
             comp: "Lord Vader, Maul, Royal Guard, Piett / Darth Vader, Ninth Sister",
-            banners: "Safe 1-Shot (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "LV's undispellable Daze stops LS Mandalorian bonus turns cold while Maul burns down Bo-Katan."
           },
           {
@@ -1388,19 +1836,18 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Traya + oSavage Triumvirate",
             comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-            banners: "Top Non-GL Counter (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "Mandalorian mass assists trigger Traya's damage passive; Isolate Paz Vizsla and Annihilate Bo-Katan."
           }
         ]
       },
       {
         id: "gungans",
-        num: 25,
+        num: 27,
         section: "meta",
-        shortName: "Gungans (Boss Nass)",
+        categoryLabel: "Journey Meta",
         name: "Gungans (Boss Nass)",
         comp: "Boss Nass, Captain Tarpals, Jar Jar Binks, Gungan Phalanx, Gungan Boomadier",
-        alertBadge: "Journey Meta • Shield Generator • Retribution Swarm",
         killOrder: "Shield Generator (Plasma) → Jar Jar Binks → Captain Tarpals → Boss Nass → Phalanx",
         cronNote: "Gungans are nearly unkillable while their Shield Generator has Plasma charges. Use multi-hit AoEs, Shock, or Stagger to strip Plasma fast.",
         counters: [
@@ -1409,7 +1856,7 @@
             label: "Hard / Safe",
             squad: "Emperor Palpatine + Mara Jade / DVDE",
             comp: "Emperor Palpatine, Mara Jade, Darth Vader (DSU) / Darth Vader, Thrawn, Royal Guard",
-            banners: "Premier Non-GL Counter (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Mara Jade's AoE Shock/Stagger + multi-hit attacks shred the Shield Generator's Plasma stacks in seconds, leaving Jar Jar exposed."
           },
           {
@@ -1417,7 +1864,7 @@
             label: "Hard / Safe",
             squad: "Satele Shan + Old Republic",
             comp: "Satele Shan, Jedi Knight Revan, Bastila Shan, Jolee Bindo, Visas Marr",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Direct Focus the Shield Generator / Jar Jar and use Old Republic multi-assists to collapse Gungan defenses."
           },
           {
@@ -1425,7 +1872,7 @@
             label: "Hard / Safe",
             squad: "Jedi Master Luke + JKR",
             comp: "JMLS, Jedi Knight Revan, Jedi Knight Luke, JKCK, Hermit Yoda",
-            banners: "Safe 1-Shot (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Inherited JMLS basic calls constant assists to strip the Shield Generator quickly, then burn Jar Jar and Tarpals."
           },
           {
@@ -1433,19 +1880,18 @@
             label: "Efficiency / Off-Meta",
             squad: "Phoenix + oCaptain Rex",
             comp: "Hera Syndulla, oCaptain Rex, Chopper, Kanan Jarrus, Sabine Wren",
-            banners: "High-Value Non-GL (18–20 Banners)",
+            banners: "18–20 Banners",
             strategy: "AoE Daze and Stagger from CRex/Sabine strip Plasma charges and prevent Gungan counterattack chains."
           }
         ]
       },
       {
         id: "enoch-remnants",
-        num: 26,
+        num: 28,
         section: "meta",
-        shortName: "Enoch Remnants",
+        categoryLabel: "Meta Squad",
         name: "Enoch & Peridea Imperial Remnant",
         comp: "Captain Enoch, Night Trooper, Death Trooper (Peridea), Scout Trooper, Stormtrooper / Moff Gideon",
-        alertBadge: "Meta Squad • Decay & Blight • Anti-Crit Revives",
         killOrder: "Death Trooper (Peridea) → Night Trooper → Captain Enoch → Scout / Stormtrooper",
         cronNote: "Enoch prevents critical hits against allies with Decay stacks and revives Peridea troopers until Blight/Decay is cleared.",
         counters: [
@@ -1454,7 +1900,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Expose and max-health percentage damage from Chewie/3PO bypass crit immunity and shred Death Trooper (Peridea) and Enoch."
           },
           {
@@ -1462,7 +1908,7 @@
             label: "Efficiency / Off-Meta",
             squad: "General Skywalker (501st Clones)",
             comp: "GAS, Captain Rex, Fives, Echo, ARC Trooper",
-            banners: "Clean Non-GL (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "GAS reduces max health and prevents revives while standing, cleanly shutting down Peridea Trooper loop."
           },
           {
@@ -1470,7 +1916,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Traya + oSavage Triumvirate",
             comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-            banners: "Reliable 19–20 Banners",
+            banners: "19–20 Banners",
             strategy: "Isolate Stormtrooper/Enoch and use Nihilus Annihilate to permanently remove Death Trooper (Peridea)."
           }
         ]
@@ -1481,12 +1927,11 @@
       // =========================================================================
       {
         id: "gas-501st",
-        num: 27,
+        num: 29,
         section: "core",
-        shortName: "GAS 501st",
+        categoryLabel: "Core Squad",
         name: "General Skywalker (501st Clones)",
         comp: "General Skywalker, Captain Rex, CT-5555 'Fives', CT-21-0408 'Echo', ARC Trooper",
-        alertBadge: "Core Wall • Advance / Cover Stance • Fives Sacrifice",
         killOrder: "Drop GAS Protection → Fives (MUST kill first on kneel!) → Captain Rex → ARC / Echo → GAS",
         cronNote: "CRITICAL: When GAS kneels, kill Fives FIRST. If you kill another clone first, Fives sacrifices and passes massive stats to the remaining 501st.",
         counters: [
@@ -1495,7 +1940,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "Classic 20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Han stuns Captain Rex on opener (preventing Form Up tenacity/TM), burn GAS down to kneel, then execute Fives first."
           },
           {
@@ -1503,64 +1948,26 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Traya + oSavage Triumvirate",
             comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-            banners: "Clean 19–20 Banners",
+            banners: "19–20 Banners",
             strategy: "Isolate GAS so he cannot counterattack, drop him to kneel, and Annihilate Fives so Sacrifice never triggers."
           },
           {
             type: "cleanup",
-            label: "Two-Shot / Cleanup",
+            label: "Cleanup",
             squad: "Wampa Solo / CLS (Vs No-Protection GAS)",
             comp: "Wampa (Solo) or leftover Rebels/Bounty Hunters",
-            banners: "Cleanup Specialist (20–24 Banners)",
+            banners: "20–24 Banners (Cleanup)",
             strategy: "If GAS is already missing protection or down clones from a failed attack, Wampa cleaves the kneeling GAS and remaining clones easily."
           }
         ]
       },
       {
-        id: "okelleran-oqgj",
-        num: 28,
-        section: "omicron",
-        shortName: "oKelleran / oQGJ",
-        name: "oKelleran Beq / Qui-Gon Jinn Jedi",
-        comp: "oKelleran Beq (or oQui-Gon Jinn), Jedi Knight Anakin, Mace Windu, Ki-Adi-Mundi, Aayla / Barriss",
-        alertBadge: "TW Omicron / GAC Threat • JKA Revenge Nuke • Savior",
-        killOrder: "Kelleran Beq / Qui-Gon Jinn → Jedi Knight Anakin (immediately!) → KAM → Mace Windu",
-        cronNote: "When oQGJ dies (or Kelleran's savior triggers), Jedi Knight Anakin gets a bonus turn with +400% Offense. Daze/Stun JKA before killing the leader.",
-        counters: [
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Bad Batch (Hunter Lead)",
-            comp: "Hunter, Echo, Tech, Wrecker, Omega",
-            banners: "20-Banner Hard Counter",
-            strategy: "Echo's opening AoE applies Daze and Buff Immunity to JKA, completely neutralizing JKA's bonus turn nuke when Kelleran/QGJ drops."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "CLS Rebels (Han & Chewie)",
-            comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "Safe 19–20 Banners",
-            strategy: "Stun JKA with Han Solo, trigger Kelleran's protection/defeat, and keep JKA stun-locked until he is eliminated."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Darth Revan + Malak / Malgus",
-            comp: "Darth Revan, Bastila Shan (Fallen), Darth Malak, Sith Marauder, Darth Talon",
-            banners: "19–20 Banner Hard Counter",
-            strategy: "Insanity spreads Fear across the entire Jedi team, preventing JKA from taking his retaliatory AoE turn."
-          }
-        ]
-      },
-      {
         id: "cls-rebels",
-        num: 29,
+        num: 30,
         section: "core",
-        shortName: "CLS Rebels",
+        categoryLabel: "Core Squad",
         name: "CLS Rebels (Commander Luke Skywalker)",
         comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-        alertBadge: "Core Wall • Han Shoots First • Guarded Counter-Swarm",
         killOrder: "Chewbacca → Threepio & Chewie → Han Solo → CLS → C-3PO",
         cronNote: "Han Solo always takes a bonus turn before anyone else and stuns your fastest opener. Bring teams immune to stun or resilient to opening hits.",
         counters: [
@@ -1569,7 +1976,7 @@
             label: "Hard / Safe",
             squad: "Darth Revan + Darth Malak",
             comp: "Darth Revan, Bastila Shan (Fallen), Darth Malak, Sith Marauder, Darth Talon",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Darth Revan is immune to Han's stun; Insanity fears the entire Rebel squad and shuts down counterattacks while Malak drains Chewie."
           },
           {
@@ -1577,7 +1984,7 @@
             label: "Hard / Safe",
             squad: "General Grievous Droids",
             comp: "General Grievous, B1, B2, MagnaGuard, Nute Gunray / Wat",
-            banners: "19–20 Banner Hard Counter",
+            banners: "19–20 Banners",
             strategy: "Target Lock prevents Rebel counterattacks while GG's AoE sweeps melt Chewpio and Chewbacca simultaneously."
           },
           {
@@ -1585,45 +1992,8 @@
             label: "Efficiency / Off-Meta",
             squad: "Captain Rex Phoenix",
             comp: "Hera Syndulla, Captain Rex, Chopper, Kanan Jarrus, Sabine Wren",
-            banners: "High-Efficiency (19–20 Banners)",
+            banners: "19–20 Banners",
             strategy: "Survive Han's opener, land CRex's AoE Daze to shut down all Rebel assists/counters, and burn Chewbacca."
-          }
-        ]
-      },
-      {
-        id: "omace-padme",
-        num: 30,
-        section: "omicron",
-        shortName: "oMace / Padmé",
-        name: "oMace Windu / Padmé Galactic Republic",
-        comp: "Padmé Amidala, Jedi Knight Anakin, General Kenobi, oMace Windu, Ahsoka Tano / CAT",
-        alertBadge: "TW Omicron Wall • Shatterpoint Taunt • Courage Nukes",
-        killOrder: "Jedi Knight Anakin → Padmé Amidala → oMace Windu → General Kenobi → Ahsoka",
-        cronNote: "oMace Windu's TW Omicron forces Shatterpoint onto enemies and makes Padmé's team very tanky. Do NOT bring teams that rely on out-of-turn assists.",
-        counters: [
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "Darth Traya + Sith Triumvirate",
-            comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-            banners: "20-Banner Hard Counter",
-            strategy: "Isolate General Kenobi (or oMace) so taunt disappears, focus Jedi Knight Anakin down first, and Annihilate Padmé."
-          },
-          {
-            type: "hard",
-            label: "Hard / Safe",
-            squad: "CLS Rebels (Han & Chewie)",
-            comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "19–20 Banner Hard Counter",
-            strategy: "Han stuns JKA on opener, CLS removes taunt from GK/Mace with Use the Force, and Rebel burst deletes JKA before Courage stacks."
-          },
-          {
-            type: "efficiency",
-            label: "Efficiency / Off-Meta",
-            squad: "General Grievous Droids",
-            comp: "General Grievous, B1, B2, MagnaGuard, Nute Gunray",
-            banners: "Clean 18–20 Banners",
-            strategy: "B2 constantly strips Protection Up so Padmé never converts buffs into Courage stacks."
           }
         ]
       },
@@ -1631,10 +2001,9 @@
         id: "traya-osavage",
         num: 31,
         section: "core",
-        shortName: "Traya + oSavage",
+        categoryLabel: "Core Squad",
         name: "Darth Traya + oSavage Sith Triumvirate",
         comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-        alertBadge: "Core Wall • Isolate Lock • Nihilus Annihilate Clock",
         killOrder: "Darth Nihilus → Darth Traya → Darth Talon → Darth Sion → oSavage Opress",
         cronNote: "Kill Darth Nihilus BEFORE he reaches Annihilate, and avoid hitting oSavage Opress until last so you don't feed him bonus TM and Defense.",
         counters: [
@@ -1643,7 +2012,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Stun Nihilus/Traya with Han, burst Nihilus down immediately, then kill Traya and save oSavage for last."
           },
           {
@@ -1651,7 +2020,7 @@
             label: "Hard / Safe",
             squad: "Jedi Knight Revan + JKL",
             comp: "Jedi Knight Revan, Jedi Knight Luke, Bastila Shan, Jolee Bindo, Hermit Yoda",
-            banners: "19–20 Banner Hard Counter",
+            banners: "19–20 Banners",
             strategy: "Use JKR's Direct Focus to mark and delete Darth Nihilus or Traya cleanly, ignoring oSavage until the rest of the Sith fall."
           },
           {
@@ -1659,7 +2028,7 @@
             label: "Hard / Safe",
             squad: "General Skywalker (501st Clones)",
             comp: "GAS, Captain Rex, Fives, Echo, ARC Trooper",
-            banners: "19–20 Banner Hard Counter",
+            banners: "19–20 Banners",
             strategy: "GAS increases enemy cooldowns on crit (delaying Nihilus Annihilate indefinitely) and cuts through Traya and Talon."
           }
         ]
@@ -1668,10 +2037,9 @@
         id: "gg-standard",
         num: 32,
         section: "core",
-        shortName: "GG Droids (Std)",
+        categoryLabel: "Core Squad",
         name: "General Grievous Droids (Standard)",
         comp: "General Grievous, B1 Battle Droid, B2 Super Battle Droid, MagnaGuard, Nute Gunray / BB-8 / Wat",
-        alertBadge: "Core Squad • Metalloid Monstrosity • Target Lock",
         killOrder: "B2 Super Battle Droid → General Grievous → B1 → Nute / MagnaGuard",
         cronNote: "Every time a Droid dies, General Grievous gets a bonus turn, resets cooldowns, and gains Max Health. Keep Daze or healing immunity on GG.",
         counters: [
@@ -1680,7 +2048,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Wampa (Omicron Solo)",
             comp: "Wampa (Solo with High Tenacity / Protection)",
-            banners: "24-Banner Solo (Check No Wat/Nute Lock)",
+            banners: "24 Banners (Check No Wat)",
             strategy: "Wampa counters every AoE, ramps Furious Foe offense, and cleaves B1/B2/GG in two AoE slams."
           },
           {
@@ -1688,7 +2056,7 @@
             label: "Hard / Safe",
             squad: "Bad Batch (Hunter Lead)",
             comp: "Hunter, Echo, Tech, Wrecker, Omega",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Echo's opening AoE Daze prevents Grievous and B2 from gaining bonus turns when droids fall."
           },
           {
@@ -1696,7 +2064,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Han stuns B2 on opener; burst GG quickly so he doesn't chain bonus turns off B1/MagnaGuard."
           },
           {
@@ -1704,7 +2072,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Dash Rendar Prepared Scoundrels",
             comp: "Dash Rendar, Vandor Chewbacca, Kuiil, IG-11, L3-37",
-            banners: "19–20 Banner Counter",
+            banners: "19–20 Banners",
             strategy: "Dash's AoE blast chunks the entire droid squad and Vandor Chewie revives anyone hit by GG's Skittering Horror."
           }
         ]
@@ -1713,10 +2081,9 @@
         id: "nightsisters",
         num: 33,
         section: "core",
-        shortName: "Talzin Nightsisters",
+        categoryLabel: "Core Squad",
         name: "Nightsisters (Mother Talzin & Merrin)",
         comp: "Mother Talzin, Merrin, Old Daka, Asajj Ventress, Nightsister Zombie",
-        alertBadge: "Core Wall • Plague DOTs • Infinite Zombie + Daka Revive",
         killOrder: "Old Daka (twice through Zombie) → Mother Talzin → Merrin → Asajj → Zombie",
         cronNote: "Do NOT touch Nightsister Zombie until Old Daka and Mother Talzin are dead, unless you have True Damage or Revive Prevention.",
         counters: [
@@ -1725,7 +2092,7 @@
             label: "Hard / Safe",
             squad: "Imperial Troopers (Veers / Piett)",
             comp: "General Veers, Admiral Piett, Dark Trooper, Moff Gideon, Range Trooper",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Kill Zombie twice to burn her Sacrifice charges, then Dark Trooper punches straight through Old Daka and Mother Talzin."
           },
           {
@@ -1733,7 +2100,7 @@
             label: "Hard / Safe",
             squad: "Phoenix + oCaptain Rex",
             comp: "Hera Syndulla, oCaptain Rex, Chopper, Kanan Jarrus, Sabine Wren",
-            banners: "19–20 Banner Hard Counter",
+            banners: "19–20 Banners",
             strategy: "Kanan heals the entire squad whenever Plague ticks, while CRex/Sabine AoE Daze shuts down Daka and Merrin revives."
           },
           {
@@ -1741,7 +2108,7 @@
             label: "Hard / Safe",
             squad: "Bad Batch (Hunter Lead)",
             comp: "Hunter, Echo, Tech, Wrecker, Omega",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "True Damage from Hunter's lead bypasses Zombie's taunt and deletes Old Daka and Talzin cleanly."
           }
         ]
@@ -1750,10 +2117,9 @@
         id: "iden-troopers",
         num: 34,
         section: "core",
-        shortName: "Iden Troopers",
+        categoryLabel: "Core Squad",
         name: "Iden Versio Imperial Troopers",
         comp: "Iden Versio, Death Trooper, Shoretrooper, Snowtrooper, Magmatrooper / Range Trooper",
-        alertBadge: "Core Squad • Opening Mass Swarm • Undefeatable While Allies Live",
         killOrder: "Death Trooper → Range / Snowtrooper → Shoretrooper → Iden Versio",
         cronNote: "Iden always takes a bonus turn at the start of battle if no other leader/droid is present, calling a mass swarm. Bring stun immunity or high survivability.",
         counters: [
@@ -1762,7 +2128,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Wampa (Omicron Solo)",
             comp: "Wampa (Solo)",
-            banners: "24-Banner Easiest Solo",
+            banners: "24 Banners (Solo)",
             strategy: "The gold-standard Wampa solo. Wampa eats the opening trooper volley, gains massive protection/offense, and wipes the troopers in two AoEs."
           },
           {
@@ -1770,7 +2136,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Han Solo shoots BEFORE Iden's bonus turn—stun Iden immediately, kill Death Trooper, and clean up the rest."
           },
           {
@@ -1778,7 +2144,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Padmé Amidala (Galactic Republic)",
             comp: "Padmé Amidala, Jedi Knight Anakin, General Kenobi, Ahsoka Tano, Barriss",
-            banners: "19–20 Banner Counter",
+            banners: "19–20 Banners",
             strategy: "Iden's opening swarm converts directly into Courage stacks on Padmé's team, letting JKA nuke the squad."
           }
         ]
@@ -1787,10 +2153,9 @@
         id: "dash-scoundrels",
         num: 35,
         section: "core",
-        shortName: "Dash Scoundrels",
+        categoryLabel: "Core Squad",
         name: "Dash Rendar Prepared Scoundrels",
         comp: "Dash Rendar, Vandor Chewbacca, Kuiil, IG-11, L3-37 / Enfys Nest",
-        alertBadge: "Core Wall • Vandor Revive Loop • Massive AoE Burst",
         killOrder: "Vandor Chewbacca (strip Prepared first) → Dash Rendar → Kuiil → IG-11 / L3-37",
         cronNote: "Vandor Chewbacca revives any Light Side Scoundrel whenever he has Prepared. Strip buffs or burst Vandor Chewie first.",
         counters: [
@@ -1799,7 +2164,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Han stuns Dash Rendar on Turn 1 so he cannot AoE nuke; focus down Vandor Chewbacca immediately before IG-11 taunts."
           },
           {
@@ -1807,7 +2172,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Bounty Hunters (Bossk / Mando)",
             comp: "Bossk, Greef Karga, The Mandalorian, Boba Fett, Zam Wesell / Dengar",
-            banners: "19–20 Banner Counter",
+            banners: "19–20 Banners",
             strategy: "Trigger Bossk's quick Contract via Greef/Bossk swarms and use Mando's Disintegrate to permanently erase Vandor Chewbacca."
           },
           {
@@ -1815,7 +2180,7 @@
             label: "Efficiency / Off-Meta",
             squad: "General Grievous Droids",
             comp: "General Grievous, B1, B2, MagnaGuard, Nute Gunray",
-            banners: "19–20 Banner Counter",
+            banners: "19–20 Banners",
             strategy: "B2 strips Prepared and taunt buffs continuously while GG's AoEs overwhelm Vandor Chewie and Dash."
           }
         ]
@@ -1824,10 +2189,9 @@
         id: "oembo-bh",
         num: 36,
         section: "core",
-        shortName: "oEmbo / Bossk BH",
+        categoryLabel: "Core Squad",
         name: "oEmbo / Bossk Bounty Hunters",
         comp: "Bossk (or oEmbo), Boba Fett, Jango Fett, Greef Karga, The Mandalorian",
-        alertBadge: "TW Omicron / Core • Mando Disintegrate • Frenzy Swarm",
         killOrder: "The Mandalorian → Greef Karga → Bossk / oEmbo → Boba / Jango Fett",
         cronNote: "If Bossk gets Frenzy + Greef swarm, Mando reaches Contract on Turn 1 and Disintegrates your key unit. Outspeed or stun Bossk/Mando.",
         counters: [
@@ -1836,7 +2200,7 @@
             label: "Hard / Safe",
             squad: "Imperial Troopers (Veers / Piett)",
             comp: "General Veers, Admiral Piett, Dark Trooper, Moff Gideon, Range Trooper",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Outspeed Bossk with Piett/Gideon; burst Mando and Greef down before Bounty Hunters ever take a single turn."
           },
           {
@@ -1844,7 +2208,7 @@
             label: "Hard / Safe",
             squad: "CLS Rebels (Han & Chewie)",
             comp: "Commander Luke Skywalker, Han Solo, Chewbacca, C-3PO, Threepio & Chewie",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Han stuns Bossk on opener (preventing Frenzy taunt), then burst The Mandalorian before Payout activates."
           },
           {
@@ -1852,7 +2216,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Jedi Knight Revan (Jedi)",
             comp: "Jedi Knight Revan, Bastila Shan, Grand Master Yoda, Jolee Bindo, General Kenobi / Hoda",
-            banners: "19–20 Banner Counter",
+            banners: "19–20 Banners",
             strategy: "Mark The Mandalorian with Direct Focus immediately and spread GMY buffs to cruise through the remaining Bounty Hunters."
           }
         ]
@@ -1861,10 +2225,9 @@
         id: "zorii-resistance",
         num: 37,
         section: "core",
-        shortName: "Zorii Resistance",
+        categoryLabel: "Core Squad",
         name: "Zorii Bliss Resistance",
         comp: "Finn, Zorii Bliss, Resistance Hero Finn, Resistance Hero Poe, Rose Tico",
-        alertBadge: "Core Squad • Expose TM Loop • Tenacity Up + Stealth",
         killOrder: "Zorii Bliss → Resistance Hero Finn → Resistance Hero Poe → Finn → Rose Tico",
         cronNote: "Zorii gives Resistance massive speed, Tenacity Up, and Expose TM loops. Never bring slow debuff teams that let RH Finn go first.",
         counters: [
@@ -1873,7 +2236,7 @@
             label: "Hard / Safe",
             squad: "Imperial Troopers (Veers / Piett)",
             comp: "General Veers, Admiral Piett, Dark Trooper, Moff Gideon, Range Trooper",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Outspeed RH Finn with Piett/Gideon, Daze/TM-remove with Gideon, and delete Zorii Bliss first."
           },
           {
@@ -1881,7 +2244,7 @@
             label: "Hard / Safe",
             squad: "Darth Traya + oSavage Triumvirate",
             comp: "Darth Traya, Darth Nihilus, Darth Sion, oSavage Opress, Darth Talon",
-            banners: "19–20 Banner Hard Counter",
+            banners: "19–20 Banners",
             strategy: "Resistance out-of-turn assists trigger Traya's damage passive rapidly; Isolate Finn/Tank and burn Zorii Bliss."
           },
           {
@@ -1898,10 +2261,9 @@
         id: "tuskens",
         num: 38,
         section: "core",
-        shortName: "Tuskens",
+        categoryLabel: "Core Squad",
         name: "Tuskens (Chieftain / Raider)",
         comp: "Tusken Chieftain, Tusken Warrior, Boba Fett (Scion of Jango) / Tusken Raider, URoRRuR'R'R, Tusken Shaman",
-        alertBadge: "Core Squad • Momentum Anti-TM Punish • DOTs & Stuns",
         killOrder: "Tusken Warrior → Tusken Chieftain → Boba Fett (Scion) / Raider → Shaman / URoRRuR'R'R",
         cronNote: "NEVER bring Imperial Troopers, CLS, or Phoenix against Tuskens! Every time your team gains bonus TM, Tuskens gain Momentum and stun-lock you.",
         counters: [
@@ -1910,7 +2272,7 @@
             label: "Hard / Safe",
             squad: "General Grievous Droids",
             comp: "General Grievous, B1, B2, MagnaGuard, Nute Gunray",
-            banners: "20-Banner Hard Counter",
+            banners: "20 Banners",
             strategy: "Droids gain zero bonus TM under GG lead, starving Tuskens of Momentum while GG's AoEs wipe Warrior and Chieftain."
           },
           {
@@ -1918,7 +2280,7 @@
             label: "Efficiency / Off-Meta",
             squad: "Darth Malak Solo / Sith Empire",
             comp: "Darth Malak (Solo vs standard Tuskens, or with DR/BSF vs Boba Scion)",
-            banners: "21–24 Banner High Efficiency",
+            banners: "21–24 Banners",
             strategy: "Malak is immune to DOTs/percentage damage and gains bonus turns via health thresholds rather than TM gain."
           },
           {
@@ -1926,68 +2288,28 @@
             label: "Efficiency / Off-Meta",
             squad: "Wampa (Omicron Solo — No Boba Scion)",
             comp: "Wampa (Solo with High Tenacity)",
-            banners: "24-Banner Solo (Check No Boba Scion!)",
+            banners: "24 Banners (Check No Boba Scion)",
             strategy: "Safe against pure 5-Tusken lineups (avoid if Boba Fett, Scion of Jango is present). High tenacity resists Chieftain stuns and cleaves."
           }
         ]
       }
     ];
 
-    const SECTION_META = {
-      gl: {
-        title: "Section 1: Galactic Legends (All 11 GLs)",
-        subtitle: "Front-wall & back-wall Galactic Legend anchors. Coordinate GL mirrors and high-efficiency non-GL counters carefully.",
-        badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/35",
-        cardClass: "card-gl"
-      },
-      omicron: {
-        title: "Section 2A: TW Omicron Walls",
-        subtitle: "Territory War-specific Omicron powerhouses that dramatically outperform their GAC stats. Respect their speed and turn-meter triggers.",
-        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/35",
-        cardClass: "card-omicron"
-      },
-      meta: {
-        title: "Section 2B: Conquest & Journey Meta Walls",
-        subtitle: "High-threat Conquest and Journey Guide squads frequently placed alongside GLs on frontline TW zones.",
-        badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/35",
-        cardClass: "card-meta"
-      },
-      core: {
-        title: "Section 3: Core & Mid-Tier TW Defenses",
-        subtitle: "Classic Territory War staples and banner-trap squads. Ideal targets for clean solos and disciplined efficiency counters.",
-        badgeClass: "bg-slate-700/60 text-slate-200 border-slate-600",
-        cardClass: "card-core"
-      }
-    };
+    const SECTIONS = [
+      { key: "gl", title: "Galactic Legends" },
+      { key: "omicron", title: "TW Omicron Walls" },
+      { key: "meta", title: "Conquest & Journey Meta" },
+      { key: "core", title: "Core & Mid-Tier Squads" }
+    ];
 
-    const COUNTER_STYLES = {
-      hard: {
-        rowBg: "bg-rose-950/25 border-rose-500/35 hover:border-rose-400/65",
-        pill: "bg-rose-500/20 text-rose-300 border-rose-500/40"
-      },
-      efficiency: {
-        rowBg: "bg-emerald-950/25 border-emerald-500/35 hover:border-emerald-400/65",
-        pill: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-      },
-      omicron: {
-        rowBg: "bg-purple-950/25 border-purple-500/35 hover:border-purple-400/65",
-        pill: "bg-purple-500/20 text-purple-300 border-purple-500/40"
-      },
-      cleanup: {
-        rowBg: "bg-amber-950/25 border-amber-500/35 hover:border-amber-400/65",
-        pill: "bg-amber-500/20 text-amber-300 border-amber-500/40"
-      }
-    };
-
-    // Persistent State (War Planner Used Squads)
+    // Persistent State
     const STORAGE_KEY = "swgoh_tw_2026_used_squads_v1";
     let usedSquads = new Set();
+    const expandedIds = new Set(["pkho", "gl-mando"]); // Open top 2 by default for immediate clarity
 
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      if (Array.isArray(saved)) {
-        usedSquads = new Set(saved);
-      }
+      if (Array.isArray(saved)) usedSquads = new Set(saved);
     } catch (e) {
       console.warn("Unable to read localStorage:", e);
     }
@@ -1998,30 +2320,39 @@
       } catch (e) {
         console.warn("Unable to save localStorage:", e);
       }
-      updatePlannerUI();
+      updatePlannerDrawer();
     }
 
     // Filter State
     let activeCategory = "all";
     let searchQuery = "";
-    let showNotes = true;
-    let dimUsedMode = false;
+    let hideUsed = false;
+    let allExpanded = false;
 
-    // DOM References
-    const matrixContainer = document.getElementById("matrix-container");
-    const quickJumpBar = document.getElementById("quick-jump-bar");
+    // DOM Elements
+    const matrixRoot = document.getElementById("matrix-root");
     const searchInput = document.getElementById("search-input");
     const btnClearSearch = document.getElementById("btn-clear-search");
-    const toggleNotes = document.getElementById("toggle-notes");
+    const categorySelect = document.getElementById("category-select");
+    const btnExpandAll = document.getElementById("btn-expand-all");
     const toggleHideUsed = document.getElementById("toggle-hide-used");
     const visibleCountEl = document.getElementById("visible-count");
     const emptyState = document.getElementById("empty-state");
-    const statUsedEl = document.getElementById("stat-used");
-    const plannerCountBadge = document.getElementById("planner-count-badge");
-    const warPlannerPanel = document.getElementById("war-planner-panel");
-    const usedSquadsList = document.getElementById("used-squads-list");
+    const usedCountHeader = document.getElementById("used-count-header");
+    const plannerDrawer = document.getElementById("planner-drawer");
+    const usedChipsContainer = document.getElementById("used-chips-container");
+    const toastEl = document.getElementById("toast");
 
-    // Normalize canonical squad key so marking "CLS Rebels" used dims it across ALL cards
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 2200);
+    }
+
     function normalizeSquadKey(squadName) {
       return squadName
         .toLowerCase()
@@ -2030,210 +2361,146 @@
         .trim();
     }
 
-    // Toast notification helper (no alert())
-    function showToast(message, tone = "info") {
-      const container = document.getElementById("toast-container");
-      const toast = document.createElement("div");
-      const colors =
-        tone === "success"
-          ? "bg-emerald-950/95 border-emerald-500/50 text-emerald-200"
-          : tone === "warn"
-          ? "bg-amber-950/95 border-amber-500/50 text-amber-200"
-          : "bg-slate-900/95 border-sky-500/50 text-sky-200";
-
-      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 ${colors}`;
-      toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-current"></span><span>${message}</span>`;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = "0";
-        toast.style.transform = "translateY(8px)";
-        setTimeout(() => toast.remove(), 280);
-      }, 2400);
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    // Build Quick-Jump Pill Bar
-    function renderQuickJump(filteredList) {
-      quickJumpBar.innerHTML = filteredList
-        .map((d) => {
-          const pillColor =
-            d.section === "gl"
-              ? "border-amber-500/35 text-amber-300 hover:bg-amber-500/20"
-              : d.section === "omicron"
-              ? "border-purple-500/35 text-purple-300 hover:bg-purple-500/20"
-              : d.section === "meta"
-              ? "border-sky-500/35 text-sky-300 hover:bg-sky-500/20"
-              : "border-slate-700 text-slate-300 hover:bg-slate-800";
-
-          return `<button
-            type="button"
-            data-jump="${d.id}"
-            class="jump-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-900/90 border ${pillColor} transition cursor-pointer"
-          >#${d.num} ${d.shortName}</button>`;
-        })
-        .join("");
-    }
-
-    // Filter Defenses based on Category + Search Query
     function getFilteredDefenses() {
       const q = searchQuery.trim().toLowerCase();
-
       return DEFENSES.filter((def) => {
-        // Category Filter
-        if (activeCategory !== "all" && def.section !== activeCategory) {
-          return false;
-        }
-
-        // Search Filter
+        if (activeCategory !== "all" && def.section !== activeCategory) return false;
         if (!q) return true;
-
-        const searchableBlob = [
+        const blob = [
           def.name,
-          def.shortName,
+          def.categoryLabel,
           def.comp,
-          def.alertBadge,
           def.killOrder,
           def.cronNote,
-          ...def.counters.map((c) => `${c.squad} ${c.comp} ${c.label} ${c.strategy} ${c.banners}`)
+          ...def.counters.map((c) => `${c.squad} ${c.comp} ${c.label} ${c.strategy}`)
         ]
           .join(" ")
           .toLowerCase();
-
-        return q.split(/\s+/).every((term) => searchableBlob.includes(term));
+        return q.split(/\s+/).every((term) => blob.includes(term));
       });
     }
 
-    // Render Entire Matrix
     function renderMatrix() {
       const filtered = getFilteredDefenses();
       visibleCountEl.textContent = filtered.length;
-      renderQuickJump(filtered);
 
       if (filtered.length === 0) {
-        matrixContainer.innerHTML = "";
-        emptyState.classList.remove("hidden");
+        matrixRoot.innerHTML = "";
+        emptyState.style.display = "block";
         return;
       }
 
-      emptyState.classList.add("hidden");
+      emptyState.style.display = "none";
 
-      const sectionOrder = ["gl", "omicron", "meta", "core"];
+      // Auto-expand matching cards when user actively types a search query
+      const isSearching = searchQuery.trim().length > 0;
+
       let html = "";
-
-      sectionOrder.forEach((secKey) => {
-        const items = filtered.filter((d) => d.section === secKey);
+      SECTIONS.forEach((sec) => {
+        const items = filtered.filter((d) => d.section === sec.key);
         if (items.length === 0) return;
 
-        const meta = SECTION_META[secKey];
-
         html += `
-          <section class="space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2 border-b border-slate-800/90">
-              <div>
-                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md text-[11px] font-mono uppercase tracking-wider border ${meta.badgeClass}">
-                  ${items.length} ${items.length === 1 ? "Defense" : "Defenses"}
-                </div>
-                <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1.5">${meta.title}</h2>
-                <p class="text-xs sm:text-sm text-slate-400">${meta.subtitle}</p>
-              </div>
+          <section class="section-group">
+            <div class="section-heading">
+              <h2>${escapeHtml(sec.title)}</h2>
+              <span class="section-count">${items.length} ${items.length === 1 ? "squad" : "squads"}</span>
             </div>
-
-            <div class="defense-grid">
-              ${items.map((def) => renderDefenseCard(def, meta.cardClass)).join("")}
+            <div class="defense-list">
+              ${items.map((def) => renderDefenseRow(def, isSearching)).join("")}
             </div>
           </section>
         `;
       });
 
-      matrixContainer.innerHTML = html;
+      matrixRoot.innerHTML = html;
     }
 
-    // Render Single Defense Card
-    function renderDefenseCard(def, cardAccentClass) {
-      const notesVisibilityClass = showNotes ? "" : "hidden";
+    function renderDefenseRow(def, forceExpand) {
+      const isExpanded = forceExpand || allExpanded || expandedIds.has(def.id);
+
+      // Build calm preview of top 2 counters for collapsed header
+      const topCountersHtml = def.counters
+        .slice(0, 2)
+        .map((c, idx) => {
+          const isUsed = usedSquads.has(normalizeSquadKey(c.squad));
+          const sep = idx === 0 && def.counters.length > 1 ? " · " : "";
+          return `<span class="preview-squad ${isUsed ? "used-preview" : ""}">${escapeHtml(c.squad)}</span>${sep}`;
+        })
+        .join("");
+
+      const extraCount = def.counters.length > 2 ? ` <span class="preview-label">(+${def.counters.length - 2} more)</span>` : "";
 
       const countersHtml = def.counters
         .map((c) => {
-          const style = COUNTER_STYLES[c.type] || COUNTER_STYLES.hard;
-          const squadKey = normalizeSquadKey(c.squad);
-          const isUsed = usedSquads.has(squadKey);
-          const usedClass = isUsed ? "is-used" : "";
-          const hideRowClass = isUsed && dimUsedMode ? "opacity-25" : "";
+          const key = normalizeSquadKey(c.squad);
+          const isUsed = usedSquads.has(key);
+          const rowClasses = [
+            "counter-row",
+            isUsed ? "is-used" : "",
+            isUsed && hideUsed ? "is-hidden-used" : ""
+          ]
+            .filter(Boolean)
+            .join(" ");
 
           return `
-            <div class="counter-row rounded-xl border p-3 ${style.rowBg} ${usedClass} ${hideRowClass}" data-squad-key="${squadKey}">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wide border ${style.pill}">
-                      ${c.label}
-                    </span>
-                    <span class="text-[11px] font-mono text-slate-400">${c.banners}</span>
-                  </div>
-                  <h4 class="squad-title text-sm font-bold text-white mt-1 leading-snug">
-                    ${c.squad}
-                  </h4>
+            <div class="${rowClasses}">
+              <div class="counter-main">
+                <div class="counter-top">
+                  <span class="counter-squad-name">${escapeHtml(c.squad)}</span>
+                  <span class="tier-indicator">
+                    <span class="dot dot-${escapeHtml(c.type)}"></span>
+                    ${escapeHtml(c.label)}
+                  </span>
+                  <span class="banner-hint">• ${escapeHtml(c.banners)}</span>
                 </div>
-
-                <button
-                  type="button"
-                  data-toggle-squad="${encodeURIComponent(c.squad)}"
-                  class="btn-mark-used shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
-                    isUsed
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30"
-                      : "bg-slate-900/90 text-slate-300 border-slate-700 hover:border-sky-400 hover:text-sky-300"
-                  }"
-                  title="Mark this offensive team as used across all cards"
-                >
-                  ${isUsed ? "✓ Used" : "Mark Used"}
-                </button>
+                <div class="counter-lineup">${escapeHtml(c.comp)}</div>
+                <div class="counter-strategy">${escapeHtml(c.strategy)}</div>
               </div>
-
-              <div class="mt-1.5 text-xs font-medium text-sky-300/90 leading-relaxed">
-                <span class="text-slate-400 font-semibold">Lineup:</span> ${c.comp}
-              </div>
-
-              <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">
-                ${c.strategy}
-              </p>
+              <button
+                type="button"
+                class="btn-use ${isUsed ? "active" : ""}"
+                data-toggle-squad="${encodeURIComponent(c.squad)}"
+              >
+                ${isUsed ? "Used ✓" : "Mark Used"}
+              </button>
             </div>
           `;
         })
         .join("");
 
       return `
-        <article id="def-${def.id}" class="bg-slate-900/90 border ${cardAccentClass} rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200">
-          <div>
-            <!-- Card Top Header -->
-            <div class="flex items-start justify-between gap-2">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-                #${def.num} • ${def.alertBadge}
-              </span>
-            </div>
-
-            <h3 class="mt-2 text-lg font-extrabold text-white tracking-tight leading-snug">
-              ${def.name}
-            </h3>
-
-            <!-- Standard 5v5 Defense Lineup -->
-            <div class="mt-2 px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Standard 5v5 Defense</div>
-              <div class="text-xs font-semibold text-slate-200 mt-0.5 leading-relaxed">${def.comp}</div>
-            </div>
-
-            <!-- Kill Order & Mod/Cron Notes (Toggleable) -->
-            <div class="notes-block mt-2.5 space-y-2 ${notesVisibilityClass}">
-              <div class="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25">
-                <div class="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">Kill Priority Order</div>
-                <div class="text-xs font-semibold text-amber-100 mt-0.5">${def.killOrder}</div>
+        <article class="defense-item ${isExpanded ? "is-expanded" : ""}" data-def-id="${def.id}">
+          <button type="button" class="defense-summary" aria-expanded="${isExpanded}">
+            <div class="summary-left">
+              <div class="summary-title-row">
+                <span class="def-num">#${def.num}</span>
+                <span class="def-name">${escapeHtml(def.name)}</span>
+                <span class="cat-tag">${escapeHtml(def.categoryLabel)}</span>
               </div>
-              <div class="px-3 py-2 rounded-xl bg-slate-800/60 border border-slate-700/70 text-[11px] text-slate-300 leading-relaxed">
-                <span class="font-bold text-sky-400">Tactical / Cron Note:</span> ${def.cronNote}
+              <div class="summary-preview">
+                <span class="preview-label">Top counters:</span>
+                ${topCountersHtml}${extraCount}
               </div>
             </div>
+            <span class="chevron" aria-hidden="true">▼</span>
+          </button>
 
-            <!-- Counter Rows -->
-            <div class="mt-3.5 space-y-2.5">
+          <div class="defense-body">
+            <div class="meta-notes">
+              <div class="meta-line"><strong>Standard Defense:</strong> ${escapeHtml(def.comp)}</div>
+              <div class="meta-line"><strong>Kill Order:</strong> ${escapeHtml(def.killOrder)}</div>
+              <div class="meta-line"><strong>Key Notes:</strong> ${escapeHtml(def.cronNote)}</div>
+            </div>
+            <div class="counters-stack">
               ${countersHtml}
             </div>
           </div>
@@ -2241,215 +2508,174 @@
       `;
     }
 
-    // Update War Planner Badges & Drawer
-    function updatePlannerUI() {
-      const count = usedSquads.size;
-      statUsedEl.textContent = count;
-      plannerCountBadge.textContent = count;
+    function updatePlannerDrawer() {
+      usedCountHeader.textContent = usedSquads.size;
 
-      if (count === 0) {
-        usedSquadsList.innerHTML = `<span class="text-xs text-slate-500 italic">No offensive teams marked as used yet. Click "Mark Used" on any counter row to track your TW roster.</span>`;
+      if (usedSquads.size === 0) {
+        usedChipsContainer.innerHTML = `<span style="font-size: 13px; color: var(--text-muted);">No teams marked as used yet. Click "Mark Used" on any counter to track your available roster.</span>`;
         return;
       }
 
-      // Find display names for saved keys
       const labelMap = new Map();
       DEFENSES.forEach((d) => {
         d.counters.forEach((c) => {
-          const key = normalizeSquadKey(c.squad);
-          if (!labelMap.has(key)) labelMap.set(key, c.squad);
+          const k = normalizeSquadKey(c.squad);
+          if (!labelMap.has(k)) labelMap.set(k, c.squad);
         });
       });
 
-      usedSquadsList.innerHTML = [...usedSquads]
+      usedChipsContainer.innerHTML = [...usedSquads]
         .map((key) => {
-          const label = labelMap.get(key) || key;
+          const name = labelMap.get(key) || key;
           return `
-            <button
-              type="button"
-              data-unmark-key="${key}"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-rose-500/20 hover:text-rose-200 hover:border-rose-500/40 transition cursor-pointer"
-              title="Click to unmark squad"
-            >
-              <span>✓ ${label}</span>
-              <span class="text-xs opacity-75">✕</span>
+            <button type="button" class="used-chip" data-unmark-key="${key}" title="Click to unmark">
+              <span>✓ ${escapeHtml(name)}</span>
+              <span>✕</span>
             </button>
           `;
         })
         .join("");
     }
 
-    // Event Delegation for Matrix Interactions
-    matrixContainer.addEventListener("click", (e) => {
-      const btn = e.target.closest(".btn-mark-used");
-      if (!btn) return;
-
-      const rawSquad = decodeURIComponent(btn.dataset.toggleSquad);
-      const key = normalizeSquadKey(rawSquad);
-
-      if (usedSquads.has(key)) {
-        usedSquads.delete(key);
-        showToast(`Unmarked "${rawSquad}" — available again`, "info");
-      } else {
-        usedSquads.add(key);
-        showToast(`Marked "${rawSquad}" as USED across all defenses`, "success");
+    // Event Delegation for Accordion Expand/Collapse and "Mark Used"
+    matrixRoot.addEventListener("click", (e) => {
+      const useBtn = e.target.closest(".btn-use");
+      if (useBtn) {
+        const squadName = decodeURIComponent(useBtn.dataset.toggleSquad);
+        const key = normalizeSquadKey(squadName);
+        if (usedSquads.has(key)) {
+          usedSquads.delete(key);
+          showToast(`Unmarked "${squadName}"`);
+        } else {
+          usedSquads.add(key);
+          showToast(`Marked "${squadName}" as used`);
+        }
+        saveUsedSquads();
+        renderMatrix();
+        return;
       }
 
-      saveUsedSquads();
-      renderMatrix();
-    });
-
-    // Quick-Jump Scroll Handler
-    quickJumpBar.addEventListener("click", (e) => {
-      const pill = e.target.closest(".jump-pill");
-      if (!pill) return;
-
-      const targetId = `def-${pill.dataset.jump}`;
-      const el = document.getElementById(targetId);
-      if (el) {
-        const yOffset = -175;
-        const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
-        window.scrollTo({ top: y, behavior: "smooth" });
-        el.classList.remove("highlight-pulse");
-        void el.offsetWidth;
-        el.classList.add("highlight-pulse");
+      const summaryBtn = e.target.closest(".defense-summary");
+      if (summaryBtn) {
+        const article = summaryBtn.closest(".defense-item");
+        const id = article.dataset.defId;
+        if (allExpanded) {
+          allExpanded = false;
+          btnExpandAll.textContent = "Expand All";
+          DEFENSES.forEach((d) => expandedIds.add(d.id));
+          expandedIds.delete(id);
+        } else if (expandedIds.has(id)) {
+          expandedIds.delete(id);
+        } else {
+          expandedIds.add(id);
+        }
+        renderMatrix();
       }
     });
 
-    // Category Tab Click Handler
-    document.getElementById("category-tabs").addEventListener("click", (e) => {
-      const tab = e.target.closest(".cat-tab");
-      if (!tab) return;
-
-      activeCategory = tab.dataset.cat;
-
-      document.querySelectorAll(".cat-tab").forEach((t) => {
-        t.classList.remove("bg-sky-500", "text-slate-950", "font-bold");
-        t.classList.add("bg-slate-900", "font-semibold");
-      });
-
-      tab.classList.remove("bg-slate-900", "font-semibold");
-      tab.classList.add("bg-sky-500", "text-slate-950", "font-bold");
-
-      renderMatrix();
-    });
-
-    // Search Input Handlers
+    // Search Input
     searchInput.addEventListener("input", (e) => {
       searchQuery = e.target.value;
-      btnClearSearch.classList.toggle("hidden", searchQuery.length === 0);
+      btnClearSearch.style.display = searchQuery.length > 0 ? "block" : "none";
       renderMatrix();
     });
 
     btnClearSearch.addEventListener("click", () => {
       searchQuery = "";
       searchInput.value = "";
-      btnClearSearch.classList.add("hidden");
+      btnClearSearch.style.display = "none";
       searchInput.focus();
       renderMatrix();
     });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && document.activeElement === searchInput) {
-        btnClearSearch.click();
+    // Category Filter
+    categorySelect.addEventListener("change", (e) => {
+      activeCategory = e.target.value;
+      renderMatrix();
+    });
+
+    // Expand / Collapse All
+    btnExpandAll.addEventListener("click", () => {
+      allExpanded = !allExpanded;
+      if (allExpanded) {
+        btnExpandAll.textContent = "Collapse All";
+      } else {
+        expandedIds.clear();
+        btnExpandAll.textContent = "Expand All";
       }
+      renderMatrix();
     });
 
-    // Toggle Kill Order & Mod/Cron Notes
-    toggleNotes.addEventListener("change", (e) => {
-      showNotes = e.target.checked;
-      document.querySelectorAll(".notes-block").forEach((el) => {
-        el.classList.toggle("hidden", !showNotes);
-      });
-    });
-
-    // Toggle Dim/Fade Used
+    // Hide Used Toggle
     toggleHideUsed.addEventListener("change", (e) => {
-      dimUsedMode = e.target.checked;
+      hideUsed = e.target.checked;
       renderMatrix();
     });
 
-    // Reset Filters
-    function resetAllFilters() {
-      activeCategory = "all";
-      searchQuery = "";
-      searchInput.value = "";
-      btnClearSearch.classList.add("hidden");
-      showNotes = true;
-      toggleNotes.checked = true;
-      dimUsedMode = false;
-      toggleHideUsed.checked = false;
-
-      document.querySelectorAll(".cat-tab").forEach((t) => {
-        t.classList.remove("bg-sky-500", "text-slate-950", "font-bold");
-        t.classList.add("bg-slate-900", "font-semibold");
-      });
-      const allTab = document.querySelector('.cat-tab[data-cat="all"]');
-      if (allTab) {
-        allTab.classList.remove("bg-slate-900", "font-semibold");
-        allTab.classList.add("bg-sky-500", "text-slate-950", "font-bold");
-      }
-
-      renderMatrix();
-      showToast("All filters reset", "info");
-    }
-
-    document.getElementById("btn-reset-filters").addEventListener("click", resetAllFilters);
-    document.getElementById("btn-empty-reset").addEventListener("click", resetAllFilters);
-
-    // War Planner Drawer Controls
-    document.getElementById("btn-used-drawer").addEventListener("click", () => {
-      warPlannerPanel.classList.toggle("hidden");
-    });
-
-    document.getElementById("btn-close-planner").addEventListener("click", () => {
-      warPlannerPanel.classList.add("hidden");
-    });
-
-    usedSquadsList.addEventListener("click", (e) => {
-      const chip = e.target.closest("[data-unmark-key]");
-      if (!chip) return;
-      const key = chip.dataset.unmarkKey;
-      usedSquads.delete(key);
-      saveUsedSquads();
-      renderMatrix();
-      showToast("Removed squad from used tracker", "info");
-    });
-
-    document.getElementById("btn-clear-used").addEventListener("click", () => {
+    // Reset Used Teams
+    document.getElementById("btn-reset-used").addEventListener("click", () => {
       if (usedSquads.size === 0) {
-        showToast("Used squad tracker is already empty", "warn");
+        showToast("No used teams to reset");
         return;
       }
       usedSquads.clear();
       saveUsedSquads();
       renderMatrix();
-      showToast("Cleared all used offensive squads for new Territory War", "success");
+      showToast("Reset all used teams");
     });
 
-    // Copy Cheat Sheet to Clipboard (iFrame-safe execCommand fallback)
-    document.getElementById("btn-export-sheet").addEventListener("click", () => {
+    // Reset All Filters (Empty State)
+    document.getElementById("btn-empty-reset").addEventListener("click", () => {
+      activeCategory = "all";
+      categorySelect.value = "all";
+      searchQuery = "";
+      searchInput.value = "";
+      btnClearSearch.style.display = "none";
+      hideUsed = false;
+      toggleHideUsed.checked = false;
+      renderMatrix();
+    });
+
+    // Used Teams Drawer Controls
+    document.getElementById("btn-toggle-planner").addEventListener("click", () => {
+      plannerDrawer.classList.toggle("open");
+    });
+
+    document.getElementById("btn-close-planner").addEventListener("click", () => {
+      plannerDrawer.classList.remove("open");
+    });
+
+    usedChipsContainer.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-unmark-key]");
+      if (!chip) return;
+      usedSquads.delete(chip.dataset.unmarkKey);
+      saveUsedSquads();
+      renderMatrix();
+      showToast("Team unmarked");
+    });
+
+    // Copy Plain-Text Discord Cheat Sheet
+    document.getElementById("btn-copy-sheet").addEventListener("click", () => {
       const visible = getFilteredDefenses();
       const lines = [
-        "=== SWGOH TERRITORY WAR COUNTER CHEAT SHEET (2026 META) ===",
-        `Exported ${visible.length} Defenses | Committed Teams: ${usedSquads.size}`,
+        "SWGOH TERRITORY WAR COUNTER-MATRIX (2026 META)",
+        `Showing ${visible.length} Defenses | Committed Teams: ${usedSquads.size}`,
         ""
       ];
 
       visible.forEach((d) => {
-        lines.push(`#${d.num} ${d.name}`);
-        lines.push(`   Defense: ${d.comp}`);
-        lines.push(`   Kill Order: ${d.killOrder}`);
+        lines.push(`#${d.num} ${d.name} [${d.categoryLabel}]`);
+        lines.push(`  Defense: ${d.comp}`);
+        lines.push(`  Kill Order: ${d.killOrder}`);
         d.counters.forEach((c) => {
-          const usedMark = usedSquads.has(normalizeSquadKey(c.squad)) ? " [USED]" : "";
-          lines.push(`   - [${c.label}] ${c.squad}${usedMark}: ${c.comp}`);
+          const usedTag = usedSquads.has(normalizeSquadKey(c.squad)) ? " [USED]" : "";
+          lines.push(`  - ${c.squad} (${c.label})${usedTag}: ${c.comp}`);
         });
         lines.push("");
       });
 
-      const text = lines.join("\n");
       const textarea = document.createElement("textarea");
-      textarea.value = text;
+      textarea.value = lines.join("\n");
       textarea.style.position = "fixed";
       textarea.style.opacity = "0";
       document.body.appendChild(textarea);
@@ -2457,16 +2683,16 @@
 
       try {
         document.execCommand("copy");
-        showToast(`Copied ${visible.length}-wall cheat sheet to clipboard!`, "success");
+        showToast(`Copied ${visible.length}-wall cheat sheet to clipboard`);
       } catch (err) {
-        showToast("Could not copy to clipboard", "warn");
+        showToast("Unable to copy to clipboard");
       } finally {
         document.body.removeChild(textarea);
       }
     });
 
-    // Initial Boot
-    updatePlannerUI();
+    // Initial Render
+    updatePlannerDrawer();
     renderMatrix();
   </script>
 </body>
